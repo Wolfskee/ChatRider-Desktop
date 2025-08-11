@@ -8,6 +8,13 @@ const __dirname = path.dirname(__filename);
 const isDev = !app.isPackaged;
 
 function createWindow() {
+
+  const preloadPath = isDev
+    ? path.join(__dirname, '../dist-electron/preload.js')  // Go up one level then into dist-electron
+    : path.join(__dirname, 'preload.js');
+
+  console.log('Preload path:', preloadPath);
+
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
@@ -15,6 +22,8 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
     },
   });
 
@@ -24,30 +33,51 @@ function createWindow() {
   } else {
     win.loadFile(path.join(__dirname, '../dist/index.html'));
   }
+
+  return win;
 }
 
 app.whenReady().then(() => {
-  createWindow();
+  const mainWindow = createWindow();
 
-  ipcMain.handle('ping', () => {
-    return 'pong from main';
-  });
+  // Store reference to main window
+  let currentWindow = mainWindow;
 
-  // Add handlers for window controls
-  ipcMain.on('window:minimize', () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) win.minimize();
-  });
-  ipcMain.on('window:maximize', () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) {
-      if (win.isMaximized()) win.unmaximize();
-      else win.maximize();
+  // Handle window controls with invoke/handle pattern
+  ipcMain.handle('window:minimize', () => {
+    console.log('Received window:minimize');
+    if (currentWindow && !currentWindow.isDestroyed()) {
+      currentWindow.minimize();
+      return true;
     }
+    return false;
   });
-  ipcMain.on('window:close', () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win) win.close();
+
+  ipcMain.handle('window:maximize', () => {
+    console.log('Received window:maximize');
+    if (currentWindow && !currentWindow.isDestroyed()) {
+      if (currentWindow.isMaximized()) {
+        currentWindow.unmaximize();
+      } else {
+        currentWindow.maximize();
+      }
+      return true;
+    }
+    return false;
+  });
+
+  ipcMain.handle('window:close', () => {
+    console.log('Received window:close');
+    if (currentWindow && !currentWindow.isDestroyed()) {
+      currentWindow.close();
+      return true;
+    }
+    return false;
+  });
+
+  // Update window reference when focused
+  app.on('browser-window-focus', (event, win) => {
+    currentWindow = win;
   });
 });
 
