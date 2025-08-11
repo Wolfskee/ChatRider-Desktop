@@ -9,8 +9,9 @@
     "build:electron": "tsc -p tsconfig.electron.json",
     "build:renderer": "vite build",
     "build": "npm run build:electron && npm run build:renderer",
-    "dev": "concurrently --kill-others=false \"npm run start:vite\" \"npm run dev:electron\"",
+    "dev": "concurrently --kill-others=false \"npm run start:vite\" \"npm run dev:electron-watch\" \"npm run dev:electron\"",
     "start:vite": "vite",
+    "dev:electron-watch": "tsc -p tsconfig.electron.json --watch",
     "dev:electron": "wait-on http://localhost:5173 && electron .",
     "type-check": "tsc --noEmit",
     "package": "npm run build && electron-builder"
