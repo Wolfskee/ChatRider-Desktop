@@ -181,7 +181,7 @@ export default function Sidebar() {
             <CardHeader className="flex items-center flex-col justify-between">
                 <div className='flex items-center justify-between w-full'>
                     {!isCollapsed && (
-                        <h2 className="text-lg font-semibold text-gray-800">ChatRider</h2>
+                        <h2 className="text-lg font-semibold text-default-800">ChatRider</h2>
                     )}
                     <Button
                         isIconOnly
@@ -241,18 +241,18 @@ export default function Sidebar() {
                                     color='primary'
                                     isIconOnly={isCollapsed}
                                     onPress={() => handleItemClick(item)}
-                                    className={`w-full flex items-center gap-3 px-3 py-2 transition-colors hover:bg-gray-100 ${isCollapsed ? 'justify-center' : 'justify-start'
+                                    className={`w-full flex items-center gap-3 px-3 py-2 transition-colors hover:bg-default-100 ${isCollapsed ? 'justify-center' : 'justify-start'
                                         } ${activeItem === item.id ? 'bg-primary-100 font-semibold' : ''}`}
                                     aria-label={item.label}
                                 >
-                                    <Icon size={20} className="text-gray-600 flex-shrink-0" />
+                                    <Icon size={20} className="text-default-600 flex-shrink-0" />
                                     {!isCollapsed && (
                                         <>
-                                            <span className="text-gray-700 flex-1 text-left">{item.label}</span>
+                                            <span className="text-default-700 flex-1 text-left">{item.label}</span>
                                             {hasSubmenu && (
                                                 <ChevronRight
                                                     size={16}
-                                                    className={`text-gray-400 transition-transform duration-200 ${isSubmenuOpen ? 'rotate-90' : ''
+                                                    className={`text-default-400 transition-transform duration-200 ${isSubmenuOpen ? 'rotate-90' : ''
                                                         }`}
                                                 />
                                             )}
@@ -299,8 +299,8 @@ export default function Sidebar() {
                     </div>
                     {!isCollapsed && (
                         <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-700">{userProfile.name}</p>
-                            <p className="text-xs text-gray-500">{userProfile.email}</p>
+                            <p className="text-sm font-medium text-default-700">{userProfile.name}</p>
+                            <p className="text-xs text-default-500">{userProfile.email}</p>
                         </div>
                     )}
                 </div>

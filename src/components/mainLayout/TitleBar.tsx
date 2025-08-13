@@ -45,7 +45,7 @@ export default function TitleBar() {
   return (
     <Card
       radius="none"
-      className="top-0 left-0 right-0 h-10 bg-content1 shadow-none text-gray-800 select-none text-[13px] font-[400] font-['Segoe_UI',sans-serif] w-full"
+      className="top-0 left-0 right-0 h-10 bg-content1 shadow-none text-default-800 select-none text-[13px] font-[400] font-['Segoe_UI',sans-serif] w-full"
       style={{ WebkitAppRegion: "drag" }}
     >
       <CardHeader className="items-center flex justify-between h-full p-0">
@@ -57,7 +57,7 @@ export default function TitleBar() {
           {/* Minimize */}
           <button
             onClick={handleMinimize}
-            className="w-[46px] h-full flex items-center justify-center hover:bg-gray-200 transition-colors duration-150"
+            className="w-[46px] h-full flex items-center justify-center hover:bg-default-200 transition-colors duration-150"
             style={{ WebkitAppRegion: "no-drag" }}
             aria-label="Minimize"
           >
@@ -70,7 +70,7 @@ export default function TitleBar() {
           {/* Maximize / Restore */}
           <button
             onClick={handleMaximize}
-            className="w-[46px] h-full flex items-center justify-center hover:bg-gray-200 transition-colors duration-150"
+            className="w-[46px] h-full flex items-center justify-center hover:bg-default-200 transition-colors duration-150"
             style={{ WebkitAppRegion: "no-drag" }}
             aria-label={isMaximized ? "Restore" : "Maximize"}
           >
