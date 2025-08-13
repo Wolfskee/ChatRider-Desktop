@@ -1,5 +1,6 @@
-import { Card, CardBody, CardHeader } from "@heroui/react";
-import React, { useState } from "react";
+import { Card, CardHeader } from "@heroui/react";
+import { Minus, PictureInPicture2, Square, X } from "lucide-react";
+import { useState } from "react";
 
 declare module "react" {
   interface CSSProperties {
@@ -60,9 +61,10 @@ export default function TitleBar() {
             style={{ WebkitAppRegion: "no-drag" }}
             aria-label="Minimize"
           >
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+            <Minus size={20} />
+            {/* <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
               <rect x="1" y="4.5" width="8" height="1" />
-            </svg>
+            </svg> */}
           </button>
 
           {/* Maximize / Restore */}
@@ -73,28 +75,11 @@ export default function TitleBar() {
             aria-label={isMaximized ? "Restore" : "Maximize"}
           >
             {isMaximized ? (
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-              >
-                <rect x="2.5" y="2.5" width="5" height="5" />
-                <path d="M4.5 2.5V1.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H7.5" />
-              </svg>
+              <PictureInPicture2 size={20} />
+
             ) : (
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-              >
-                <rect x="1.5" y="1.5" width="7" height="7" />
-              </svg>
+              <Square size={20} />
+
             )}
           </button>
 
@@ -105,16 +90,7 @@ export default function TitleBar() {
             style={{ WebkitAppRegion: "no-drag" }}
             aria-label="Close"
           >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-            >
-              <path d="M2 2l6 6M8 2l-6 6" />
-            </svg>
+            <X size={20} />
           </button>
         </div>
       </CardHeader>

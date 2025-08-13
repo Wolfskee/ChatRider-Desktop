@@ -1,6 +1,7 @@
 import MainContent from "@/components/mainLayout/MainContent";
 import Sidebar from "@/components/mainLayout/Sidebar";
 import TitleBar from "@/components/mainLayout/TitleBar";
+import { Outlet } from "react-router-dom";
 
 export default function MainLayout() {
 
@@ -10,7 +11,9 @@ export default function MainLayout() {
             <TitleBar />
             <div className='flex w-full h-full overflow-y-auto'>
                 <Sidebar />
-                <MainContent />
+                <MainContent>
+                    <Outlet />
+                </MainContent>
             </div>
         </div>
     )

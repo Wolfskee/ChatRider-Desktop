@@ -15,7 +15,7 @@ import {
     Lock,
     Palette
 } from 'lucide-react';
-import { Button, Card, CardHeader, Divider, Tooltip } from '@heroui/react';
+import { Button, Card, CardFooter, CardHeader, Divider, Tooltip } from '@heroui/react';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -150,34 +150,13 @@ export default function Sidebar() {
 
     const handleNavigation = (href: string) => {
         console.log(`Navigate to ${href}`);
-        setActiveItem(href.split('/')[1] || 'home'); // Simple active state management
+        setActiveItem(href.split('/')[1] || 'home');
     };
 
     const handleSubItemClick = (subItem: SubMenuItem) => {
         handleNavigation(subItem.href);
         setActiveItem(subItem.id);
     };
-
-    // const handleItemClick = (item: MenuItem): void => {
-    //     if (item.submenu && isCollapsed) {
-    //         setActivePopover(activePopover === item.id ? null : item.id);
-    //     }
-    // };
-
-    // const handleMouseEnter = (itemId: string): void => {
-    //     if (isCollapsed) {
-    //         setHoveredItem(itemId);
-    //     }
-    // };
-
-    // const handleMouseLeave = (): void => {
-    //     setHoveredItem(null);
-    // };
-
-    // const handleNavigation = (href: string): void => {
-    //     console.log(`Navigate to ${href}`);
-    // };
-
 
     return (
         <Card radius='none' className={`bg-content1 border-none shadow-none transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} flex flex-col`}>
@@ -189,11 +168,12 @@ export default function Sidebar() {
                     <Button
                         isIconOnly
                         variant='light'
+                        color='primary'
                         size='md'
                         onPress={toggleSidebar}
                         aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                     >
-                        {isCollapsed ? <Menu size={20} /> : <X size={20} />}
+                        <Menu size={20} />
                     </Button>
                 </div>
             </CardHeader>
@@ -223,6 +203,7 @@ export default function Sidebar() {
                                                 return (
                                                     <Button
                                                         variant='light'
+                                                        color='primary'
                                                         size='sm'
                                                         key={subItem.id}
                                                         onPress={() => handleSubItemClick(subItem)}
@@ -241,10 +222,11 @@ export default function Sidebar() {
                             >
                                 <Button
                                     variant='light'
+                                    color='primary'
                                     isIconOnly={isCollapsed}
                                     onPress={() => handleItemClick(item)}
-                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-gray-100 ${isCollapsed ? 'justify-center' : 'justify-start'
-                                        } ${activeItem === item.id ? 'bg-default-100' : ''}`}
+                                    className={`w-full flex items-center gap-3 px-3 py-2 transition-colors hover:bg-gray-100 ${isCollapsed ? 'justify-center' : 'justify-start'
+                                        } ${activeItem === item.id ? 'bg-primary-100 font-semibold' : ''}`}
                                     aria-label={item.label}
                                 >
                                     <Icon size={20} className="text-gray-600 flex-shrink-0" />
@@ -272,11 +254,12 @@ export default function Sidebar() {
                                         const SubIcon = subItem.icon;
                                         return (
                                             <Button
+                                                color='primary'
                                                 variant='light'
                                                 key={subItem.id}
                                                 onPress={() => handleSubItemClick(subItem)}
                                                 aria-label={subItem.label}
-                                                className={`w-full justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-default-100 text-default-600' : 'text-default-600'
+                                                className={`w-full justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-primary-100 text-default-600 font-semibold' : 'text-default-600'
                                                     }`}
                                             >
                                                 <SubIcon size={16} />
@@ -292,19 +275,20 @@ export default function Sidebar() {
             </nav>
 
             {/* Footer */}
-            {/* <div className="p-4 border-t border-gray-200">
-                    <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
-                        <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
-                            {userProfile.initials}
-                        </div>
-                        {!isCollapsed && (
-                            <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-700">{userProfile.name}</p>
-                                <p className="text-xs text-gray-500">{userProfile.email}</p>
-                            </div>
-                        )}
+            <Divider orientation='horizontal' className='bg-default-200' />
+            <CardFooter className="p-4">
+                <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
+                    <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                        {userProfile.initials}
                     </div>
-                </div> */}
+                    {!isCollapsed && (
+                        <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-700">{userProfile.name}</p>
+                            <p className="text-xs text-gray-500">{userProfile.email}</p>
+                        </div>
+                    )}
+                </div>
+            </CardFooter>
         </Card>
     );
 };

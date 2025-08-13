@@ -16,8 +16,10 @@ function createWindow() {
   console.log('Preload path:', preloadPath);
 
   const win = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1600,
+    height: 900,
+    minWidth: 1600,
+    minHeight: 900,
     frame: false,
     autoHideMenuBar: true,
     webPreferences: {
