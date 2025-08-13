@@ -1,5 +1,5 @@
 import { Card, CardBody, CardHeader } from "@heroui/react";
-import { TrendingUp } from "lucide-react";
+import { HandCoins } from "lucide-react";
 
 const salesData = [
     { amount: "$125.2K", label: "Revenue", },
@@ -10,13 +10,13 @@ const salesData = [
 
 export default function SalesOverview() {
     return (
-        <Card shadow="sm" className="w-full h-full border-0 p-3 bg-gradient-to-br from-primary-50 to-primary-100">
+        <Card shadow="none" className="w-full h-full border-0 p-3 bg-primary-100">
             {/* Header */}
             <CardHeader className="pb-10">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                            <TrendingUp className="w-4 h-4 text-white" />
+                            <HandCoins className="w-4 h-4 text-white"/>
                         </div>
                         <h2 className="text-xl font-semibold text-default-800">
                             Sales Overview

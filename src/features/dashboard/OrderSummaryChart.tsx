@@ -37,11 +37,11 @@ export default function OrderSummaryChart() {
     ];
 
     return (
-        <Card shadow="sm" className="w-full p-3">
+        <Card shadow="none" className="w-full p-3">
             <CardHeader >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-danger rounded-lg flex items-center justify-center">
+                        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                             <LineChart className="w-4 h-4 text-white" />
                         </div>
                         <h2 className="text-xl font-semibold text-default-800">

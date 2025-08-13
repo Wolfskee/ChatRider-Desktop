@@ -1,21 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import {
     Menu,
-    X,
     Home,
-    Users,
     Settings,
-    FileText,
     BarChart3,
     ChevronRight,
-    User,
-    UserPlus,
-    Shield,
-    Bell,
-    Lock,
-    Palette
+    Warehouse,
+    Clock,
+    Users,
+    Cable,
+    FileBox,
+    MessageCircleMore
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Tooltip } from '@heroui/react';
+import { useNavigate } from 'react-router-dom';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -49,6 +47,7 @@ export default function Sidebar() {
     );
     const [openSubmenus, setOpenSubmenus] = useState(new Set());
     const [activeItem, setActiveItem] = useState<string>('home');
+    const navigate = useNavigate();
 
     const handleItemClick = (item: MenuItem) => {
         if (item.submenu) {
@@ -76,44 +75,62 @@ export default function Sidebar() {
             id: 'home',
             label: 'Home',
             icon: Home,
-            href: '/home',
+            href: '/',
             isPopover: false,
         },
         {
-            id: 'users',
-            label: 'Users',
+            id: 'inventory',
+            label: 'Inventory',
+            icon: Warehouse,
+            href: '/inventory',
+            isPopover: false,
+        },
+        {
+            id: 'appointments',
+            label: 'Appointments',
+            icon: Clock,
+            href: '/appointments',
+            isPopover: false,
+        },
+        {
+            id: 'clients',
+            label: 'Clients',
             icon: Users,
-            isPopover: true,
-            submenu: [
-                { id: 'all-users', label: 'All Users', icon: User, href: '/users' },
-                { id: 'add-user', label: 'Add User', icon: UserPlus, href: '/users/add' },
-                { id: 'permissions', label: 'Permissions', icon: Shield, href: '/users/permissions' }
-            ]
-        },
-        {
-            id: 'reports',
-            label: 'Reports',
-            icon: BarChart3,
-            href: '/reports',
+            href: '/clients',
             isPopover: false,
         },
         {
-            id: 'documents',
-            label: 'Documents',
-            icon: FileText,
-            href: '/documents',
+            id: 'suppliers',
+            label: 'Suppliers',
+            icon: Cable,
+            href: '/suppliers',
+            isPopover: false,
+        },
+        {
+            id: 'order',
+            label: 'Orders',
+            icon: FileBox,
+            href: '/orders',
+            isPopover: false,
+        },
+        {
+            id: 'dialogs',
+            label: 'Dialogs',
+            icon: MessageCircleMore,
+            href: '/dialogs',
             isPopover: false,
         },
         {
             id: 'settings',
             label: 'Settings',
             icon: Settings,
-            isPopover: true,
-            submenu: [
-                { id: 'notifications', label: 'Notifications', icon: Bell, href: '/settings/notifications' },
-                { id: 'security', label: 'Security', icon: Lock, href: '/settings/security' },
-                { id: 'appearance', label: 'Appearance', icon: Palette, href: '/settings/appearance' }
-            ]
+            isPopover: false
+            // isPopover: true,
+            // submenu: [
+            //     { id: 'notifications', label: 'Notifications', icon: Bell, href: '/settings/notifications' },
+            //     { id: 'security', label: 'Security', icon: Lock, href: '/settings/security' },
+            //     { id: 'appearance', label: 'Appearance', icon: Palette, href: '/settings/appearance' }
+            // ]
         }
     ];
 
@@ -151,6 +168,7 @@ export default function Sidebar() {
     const handleNavigation = (href: string) => {
         console.log(`Navigate to ${href}`);
         setActiveItem(href.split('/')[1] || 'home');
+        navigate(href);
     };
 
     const handleSubItemClick = (subItem: SubMenuItem) => {
@@ -163,7 +181,7 @@ export default function Sidebar() {
             <CardHeader className="flex items-center flex-col justify-between">
                 <div className='flex items-center justify-between w-full'>
                     {!isCollapsed && (
-                        <h2 className="text-lg font-semibold text-gray-800">Dashboard</h2>
+                        <h2 className="text-lg font-semibold text-gray-800">ChatRider</h2>
                     )}
                     <Button
                         isIconOnly
@@ -189,8 +207,6 @@ export default function Sidebar() {
                         <div
                             key={item.id}
                             className="relative"
-                        // onMouseEnter={() => handleMouseEnter(item.id)}
-                        // onMouseLeave={handleMouseLeave}
                         >
                             <Tooltip
                                 isDisabled={!isCollapsed}
@@ -248,7 +264,7 @@ export default function Sidebar() {
                             {/* Expanded submenu for non-collapsed sidebar */}
                             {!isCollapsed && hasSubmenu && item.submenu && (
                                 <div
-                                    className={`ml-6 flex flex-col gap-1 overflow-hidden transition-all duration-300 ease-in-out ${isSubmenuOpen ? 'max-h-48 opacity-100' : 'max-h-0 opacity-0'}`}
+                                    className={`mt-2 ml-6 flex flex-col gap-1 overflow-hidden transition-all duration-300 ease-in-out ${isSubmenuOpen ? 'max-h-48 opacity-100' : 'max-h-0 opacity-0'}`}
                                 >
                                     {item.submenu.map((subItem: SubMenuItem) => {
                                         const SubIcon = subItem.icon;

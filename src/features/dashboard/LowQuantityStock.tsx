@@ -11,7 +11,7 @@ import {
     CardBody,
     CardHeader,
 } from "@heroui/react";
-import { DollarSign } from "lucide-react";
+import { Warehouse } from "lucide-react";
 
 export const stockItems = [
     { key: "1", name: "Item A", remainingQuantity: 50 },
@@ -43,16 +43,15 @@ export default function LowQuantityStock() {
     }, [page]);
 
     return (
-        <Card className="p-3">
+        <Card className="p-3" shadow="none">
             <CardHeader>
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-danger rounded-lg flex items-center justify-center">
-                        <DollarSign className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <Warehouse className="w-4 h-4 text-white" />
                     </div>
                     <h2 className="text-xl font-semibold text-default-800">Low Quantity Stock</h2>
                 </div>
             </CardHeader>
-
             <CardBody>
                 <Table
                     removeWrapper
