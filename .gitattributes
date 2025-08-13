@@ -1,13 +1,29 @@
-# Set default line endings for all text files
+# Auto-detect text files and normalize line endings
 * text=auto
 
-# Enforce LF line endings for all files in the repository
-# This overrides the 'text=auto' setting for consistency
-* eol=lf
+# Explicitly set line endings for common file types
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.js     text eol=lf
+*.jsx    text eol=lf
+*.css    text eol=lf
+*.scss   text eol=lf
+*.html   text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
 
-# Explicitly mark binary files to prevent Git from touching them
-*.png binary
-*.jpg binary
-*.svg binary
-*.ico binary
-*.pdf binary
+# Binary files should not be changed
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.eot    binary
+*.mp4    binary
+*.mp3    binary
+*.zip    binary
