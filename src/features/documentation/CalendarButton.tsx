@@ -8,7 +8,8 @@ export default function CalendarButton() {
             <PopoverTrigger>
                 <Button
                     isIconOnly
-                    color="primary"
+                    color="default"
+                    variant="flat"
                 >
                     <Calendar1 />
                 </Button>
