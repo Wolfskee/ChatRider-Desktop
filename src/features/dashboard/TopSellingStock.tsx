@@ -45,7 +45,7 @@ export default function TopSellingStock() {
     }, [page, stockItems]);
 
     return (
-        <Card className="p-3" shadow="none">
+        <Card className="p-3 dark:bg-[#2b292b]" shadow="none">
             <CardHeader>
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">

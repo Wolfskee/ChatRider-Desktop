@@ -50,7 +50,7 @@ export default function TitleBar() {
     >
       <CardHeader className="items-center flex justify-between h-full p-0">
         {/* App Title */}
-        <div className="pl-4 flex-grow pointer-events-none">MyApp</div>
+        <div className="pl-4 flex-grow pointer-events-none"></div>
 
         {/* Window Controls */}
         <div className="flex h-full">
