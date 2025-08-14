@@ -37,7 +37,7 @@ export default function OrderSummaryChart() {
     ];
 
     return (
-        <Card shadow="none" className="w-full p-3">
+        <Card shadow="none" className="w-full p-3 dark:bg-[#2b292b]">
             <CardHeader >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
