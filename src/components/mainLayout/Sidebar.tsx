@@ -10,7 +10,8 @@ import {
     Users,
     Cable,
     FileBox,
-    MessageCircleMore
+    MessageCircleMore,
+    Notebook
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
@@ -131,6 +132,13 @@ export default function Sidebar() {
             //     { id: 'security', label: 'Security', icon: Lock, href: '/settings/security' },
             //     { id: 'appearance', label: 'Appearance', icon: Palette, href: '/settings/appearance' }
             // ]
+        },
+        {
+            id: 'documentation',
+            label: "Documentation",
+            href: "/documentation",
+            icon: Notebook,
+            isPopover: false
         }
     ];
 
@@ -177,7 +185,7 @@ export default function Sidebar() {
     };
 
     return (
-        <Card radius='none' className={`dark:bg-[##0f0e0f] bg-content1 border-none shadow-none transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} flex flex-col`}>
+        <Card radius='none' className={`h-full dark:bg-[##0f0e0f] bg-content1 border-none shadow-none transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} flex flex-col`}>
             <CardHeader className="flex items-center flex-col justify-between">
                 <div className='flex items-center justify-between w-full'>
                     {!isCollapsed && (
