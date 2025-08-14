@@ -12,7 +12,7 @@ import {
     FileBox,
     MessageCircleMore
 } from 'lucide-react';
-import { Button, Card, CardFooter, CardHeader, Divider, Tooltip } from '@heroui/react';
+import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
 
 // Type definitions
@@ -177,11 +177,14 @@ export default function Sidebar() {
     };
 
     return (
-        <Card radius='none' className={`bg-content1 border-none shadow-none transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} flex flex-col`}>
+        <Card radius='none' className={`dark:bg-[##0f0e0f] bg-content1 border-none shadow-none transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} flex flex-col`}>
             <CardHeader className="flex items-center flex-col justify-between">
                 <div className='flex items-center justify-between w-full'>
                     {!isCollapsed && (
-                        <h2 className="text-lg font-semibold text-default-800">ChatRider</h2>
+                        <Image
+                            src="src/assets/chatRider.png"
+                            width={40}
+                        />
                     )}
                     <Button
                         isIconOnly

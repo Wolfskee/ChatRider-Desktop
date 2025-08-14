@@ -36,7 +36,7 @@ export default function ProductSummary() {
 
                             {/* Label & Change */}
                             <div className="mt-1">
-                                <div className="text-sm font-medium text-gray-600">{label}</div>
+                                <div className="text-sm font-medium text-default-600">{label}</div>
                             </div>
                         </div>
                     ))}

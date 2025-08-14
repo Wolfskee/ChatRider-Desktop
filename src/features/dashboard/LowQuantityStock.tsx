@@ -43,7 +43,7 @@ export default function LowQuantityStock() {
     }, [page]);
 
     return (
-        <Card className="p-3" shadow="none">
+        <Card className="p-3 dark:bg-[#2b292b]" shadow="none">
             <CardHeader>
                 <div className="flex items-center gap-3">
                     <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">

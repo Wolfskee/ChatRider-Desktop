@@ -26,7 +26,7 @@ export default function SalesPurchaseBarChart() {
         xaxis: {
             categories: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
         },
-        colors: ["#6366F1", "#F59E0B"],
+        colors: ["#17C964", "#F31260"],
         legend: {
             position: "top",
             horizontalAlign: "right",
@@ -45,7 +45,7 @@ export default function SalesPurchaseBarChart() {
     ];
 
     return (
-        <Card shadow="none" className="w-full p-3">
+        <Card shadow="none" className="w-full p-3 dark:bg-[#2b292b]">
             <CardHeader >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
