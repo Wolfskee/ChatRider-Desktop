@@ -1,0 +1,41 @@
+name: Electron CI
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+    #   - name: Run lint
+    #     run: npm run lint 
+
+    #   - name: Run tests
+    #     run: npm test 
+
+      - name: Build renderer (Vite + React)
+        run: npm run build
+
+      - name: Package Electron app
+        run: npm run package
