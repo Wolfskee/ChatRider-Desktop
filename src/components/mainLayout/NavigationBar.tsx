@@ -10,7 +10,7 @@ export default function NavigationBar() {
     const pathname = usePathname();
 
     return (
-        <div className="w-full h-20 flex items-center justify-between pl-[5%] pr-[5%]">
+        <div className="w-full flex items-center justify-between pl-[5%] pr-[5%] py-5">
             <div className="flex items-center justify-center gap-4">
                 <Breadcrumbs
                     classNames={{

@@ -9,11 +9,15 @@ export default function MainLayout() {
     return (
         <div className="flex h-screen bg-content1 flex-col">
             <TitleBar />
-            <div className='flex w-full h-full overflow-y-auto'>
-                <Sidebar />
-                <MainContent>
-                    <Outlet />
-                </MainContent>
+            <div className="flex w-full h-[calc(100vh-40px)]">
+                <div className="flex flex-col h-full">
+                    <Sidebar />
+                </div>
+                <div className="flex-1">
+                    <MainContent>
+                        <Outlet />
+                    </MainContent>
+                </div>
             </div>
         </div>
     )
