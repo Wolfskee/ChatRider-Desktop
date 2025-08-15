@@ -35,6 +35,7 @@
     "src",
     "tailwind.config.ts",
     "hero.ts",
-    "postcss.config.js"
+    "postcss.config.js",
+    "src/types"
   ]
 }

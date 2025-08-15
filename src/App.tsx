@@ -9,6 +9,7 @@ import ClientPage from './pages/ClientPage.tsx';
 import SuppliersPage from './pages/SuppliersPage.tsx';
 import OrdersPage from './pages/OrdersPage.tsx';
 import DialogsPage from './pages/DialogsPage.tsx';
+import DocumentationPage from './pages/DocumentationPage.tsx';
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
               <Route path="suppliers" element={<SuppliersPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="dialogs" element={<DialogsPage />} />
+              <Route path="documentation" element={<DocumentationPage />} />
             </Route>
           </Routes>
         </Provider>
