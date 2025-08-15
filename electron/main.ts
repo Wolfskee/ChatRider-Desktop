@@ -1,19 +1,24 @@
+import { spawn } from 'child_process';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
+import os from 'os';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+let pythonProcess: any = null;
 const isDev = !app.isPackaged;
 
+const backendPath = isDev
+  ? path.join(__dirname, '../server/launcher.exe')
+  : path.join(process.resourcesPath, 'server', 'launcher.exe');
+
 function createWindow() {
-
   const preloadPath = isDev
-    ? path.join(__dirname, '../dist-electron/preload.js')  // Go up one level then into dist-electron
+    ? path.join(__dirname, '../dist-electron/preload.js')
     : path.join(__dirname, 'preload.js');
-
-  console.log('Preload path:', preloadPath);
 
   const win = new BrowserWindow({
     width: 1600,
@@ -23,7 +28,7 @@ function createWindow() {
     frame: false,
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -36,18 +41,38 @@ function createWindow() {
     win.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
+  win.on('close', () => {
+    app.quit();
+  });
+
   return win;
 }
 
 app.whenReady().then(() => {
-  const mainWindow = createWindow();
+  freePortSync(8000);
+  pythonProcess = spawn(backendPath, [], { stdio: 'pipe' });
 
-  // Store reference to main window
+  pythonProcess.on('error', (err: Error) => {
+    console.error('Failed to start Python process:', err);
+  });
+
+  pythonProcess.stdout.on('data', (data: Buffer) => {
+    console.log(`[Python stdout]: ${data.toString()}`);
+  });
+
+  pythonProcess.stderr.on('data', (data: Buffer) => {
+    console.error(`[Python stderr]: ${data.toString()}`);
+  });
+
+  pythonProcess.on('close', (code: number | null) => {
+    console.log(`Python process exited with code ${code}`);
+  });
+
+  const mainWindow = createWindow();
   let currentWindow = mainWindow;
 
   // Handle window controls with invoke/handle pattern
   ipcMain.handle('window:minimize', () => {
-    console.log('Received window:minimize');
     if (currentWindow && !currentWindow.isDestroyed()) {
       currentWindow.minimize();
       return true;
@@ -56,7 +81,6 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('window:maximize', () => {
-    console.log('Received window:maximize');
     if (currentWindow && !currentWindow.isDestroyed()) {
       if (currentWindow.isMaximized()) {
         currentWindow.unmaximize();
@@ -69,7 +93,6 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('window:close', () => {
-    console.log('Received window:close');
     if (currentWindow && !currentWindow.isDestroyed()) {
       currentWindow.close();
       return true;
@@ -77,12 +100,43 @@ app.whenReady().then(() => {
     return false;
   });
 
-  // Update window reference when focused
   app.on('browser-window-focus', (event, win) => {
     currentWindow = win;
   });
 });
 
+app.on('before-quit', (event) => {
+  if (pythonProcess && pythonProcess.pid) {
+    console.log(`Attempting to kill Python process with PID: ${pythonProcess.pid}`);
+    try {
+      if (os.platform() === 'win32') {
+        execSync(`taskkill /PID ${pythonProcess.pid} /F /T`);
+      } else {
+        process.kill(pythonProcess.pid, 'SIGKILL');
+      }
+      console.log('Python backend killed.');
+    } catch (e) {
+      console.error('Failed to kill Python backend:', e);
+    }
+    pythonProcess = null;
+  }
+});
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
+function freePortSync(port: number) {
+  try {
+    const output = execSync(`netstat -ano | findstr :${port}`).toString();
+    output.split('\n').forEach((line: string) => {
+      const parts = line.trim().split(/\s+/);
+      const pid = parseInt(parts[4], 10);
+      if (!pid || pid === 0) return;
+      execSync(`taskkill /PID ${pid} /F`);
+      console.log(`Killed process ${pid} on port ${port}`);
+    });
+  } catch (e) {
+    // No process using port, safe to continue
+  }
+}
