@@ -49,7 +49,7 @@ npm run dev
 npm run dev:tauri
 ```
 
-Open http://localhost:8000 in your browser to view backend.
+Open http://localhost:8000/swagger in your browser to view swagger interface.
 
 ## 💡 Python Backend Integration
 
