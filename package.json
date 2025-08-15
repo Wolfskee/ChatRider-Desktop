@@ -14,7 +14,10 @@
     "dev:electron-watch": "tsc -p tsconfig.electron.json --watch",
     "dev:electron": "wait-on http://localhost:5173 && electron .",
     "type-check": "tsc --noEmit",
-    "package": "npm run build && electron-builder"
+    "package": "npm run build && electron-builder",
+
+    "dev:tauri": "cargo tauri dev",
+    "build:tauri": "vite build --mode tauri && cargo tauri build"
   },
   "build": {
     "asar": false,
@@ -42,6 +45,7 @@
     "@heroui/styles": "^3.0.0-alpha.13",
     "@heroui/theme": "^2.4.20",
     "@tailwindcss/vite": "^4.1.11",
+    "@tauri-apps/api": "^2.7.0",
     "apexcharts": "^5.3.3",
     "axios": "^1.11.0",
     "framer-motion": "^12.23.12",
