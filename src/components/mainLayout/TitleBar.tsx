@@ -1,6 +1,8 @@
+import { closeWindow, maximizeWindow, minimizeWindow } from "@/lib/windowControls";
 import { Card, CardHeader } from "@heroui/react";
 import { Minus, PictureInPicture2, Square, X } from "lucide-react";
 import { useState } from "react";
+
 
 declare module "react" {
   interface CSSProperties {
@@ -11,36 +13,43 @@ declare module "react" {
 export default function TitleBar() {
   const [isMaximized, setIsMaximized] = useState(false);
 
-  const handleMinimize = async () => {
-    try {
-      if (window.electronAPI?.minimizeWindow) {
-        await window.electronAPI.minimizeWindow();
-      }
-    } catch (error) {
-      console.error("Error minimizing window:", error);
-    }
-  };
+  // const handleMinimize = async () => {
+  //   try {
+  //     if (window.electronAPI?.minimizeWindow) {
+  //       await window.electronAPI.minimizeWindow();
+  //     }
+  //   } catch (error) {
+  //     console.error("Error minimizing window:", error);
+  //   }
+  // };
 
+  // const handleMaximize = async () => {
+  //   try {
+  //     if (window.electronAPI?.maximizeWindow) {
+  //       await window.electronAPI.maximizeWindow();
+  //       setIsMaximized(!isMaximized);
+  //     }
+  //   } catch (error) {
+  //     console.error("Error maximizing window:", error);
+  //   }
+  // };
+
+  // const handleClose = async () => {
+  //   try {
+  //     if (window.electronAPI?.closeWindow) {
+  //       await window.electronAPI.closeWindow();
+  //     }
+  //   } catch (error) {
+  //     console.error("Error closing window:", error);
+  //   }
+  // };
+
+  const handleMinimize = async () => await minimizeWindow();
   const handleMaximize = async () => {
-    try {
-      if (window.electronAPI?.maximizeWindow) {
-        await window.electronAPI.maximizeWindow();
-        setIsMaximized(!isMaximized);
-      }
-    } catch (error) {
-      console.error("Error maximizing window:", error);
-    }
+    await maximizeWindow();
+    setIsMaximized(!isMaximized);
   };
-
-  const handleClose = async () => {
-    try {
-      if (window.electronAPI?.closeWindow) {
-        await window.electronAPI.closeWindow();
-      }
-    } catch (error) {
-      console.error("Error closing window:", error);
-    }
-  };
+  const handleClose = async () => await closeWindow();
 
   return (
     <Card
