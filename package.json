@@ -14,7 +14,10 @@
     "dev:electron-watch": "tsc -p tsconfig.electron.json --watch",
     "dev:electron": "wait-on http://localhost:5173 && electron .",
     "type-check": "tsc --noEmit",
-    "package": "npm run build && electron-builder"
+    "package": "npm run build && electron-builder",
+    
+    "dev:tauri": "cargo tauri dev",
+    "build:tauri": "npm run build && cargo tauri build"
   },
   "build": {
     "asar": false,
