@@ -12,38 +12,6 @@ declare module "react" {
 
 export default function TitleBar() {
   const [isMaximized, setIsMaximized] = useState(false);
-
-  // const handleMinimize = async () => {
-  //   try {
-  //     if (window.electronAPI?.minimizeWindow) {
-  //       await window.electronAPI.minimizeWindow();
-  //     }
-  //   } catch (error) {
-  //     console.error("Error minimizing window:", error);
-  //   }
-  // };
-
-  // const handleMaximize = async () => {
-  //   try {
-  //     if (window.electronAPI?.maximizeWindow) {
-  //       await window.electronAPI.maximizeWindow();
-  //       setIsMaximized(!isMaximized);
-  //     }
-  //   } catch (error) {
-  //     console.error("Error maximizing window:", error);
-  //   }
-  // };
-
-  // const handleClose = async () => {
-  //   try {
-  //     if (window.electronAPI?.closeWindow) {
-  //       await window.electronAPI.closeWindow();
-  //     }
-  //   } catch (error) {
-  //     console.error("Error closing window:", error);
-  //   }
-  // };
-
   const handleMinimize = async () => await minimizeWindow();
   const handleMaximize = async () => {
     await maximizeWindow();
@@ -61,7 +29,6 @@ export default function TitleBar() {
         {/* App Title */}
         <div className="pl-4 flex-grow pointer-events-none"></div>
 
-        {/* Window Controls */}
         <div className="flex h-full">
           {/* Minimize */}
           <button
@@ -71,9 +38,6 @@ export default function TitleBar() {
             aria-label="Minimize"
           >
             <Minus size={20} />
-            {/* <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-              <rect x="1" y="4.5" width="8" height="1" />
-            </svg> */}
           </button>
 
           {/* Maximize / Restore */}
