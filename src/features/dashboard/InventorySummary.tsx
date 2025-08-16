@@ -1,12 +1,11 @@
+import { useInventory } from "@/hooks/useDashboard";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { PackageOpen } from "lucide-react";
 
-const salesData = [
-    { amount: "$125.2K", label: "Items In Stock", },
-    { amount: "1,234", label: "Items Reserved" },
-];
-
 export default function InventorySummary() {
+
+    const inventoryData = useInventory();
+
     return (
         <Card shadow="none" className="w-full h-full border-0 p-3 bg-secondary-100">
             {/* Header */}
@@ -26,7 +25,7 @@ export default function InventorySummary() {
             {/* Body */}
             <CardBody className="pt-0">
                 <div className="grid grid-cols-4 gap-x-8 items-center justify-center">
-                    {salesData.map(({ amount, label }, idx) => (
+                    {inventoryData.map(({ amount, label }, idx) => (
                         <div
                             key={idx}
                             className="text-center group cursor-pointer flex flex-col items-center"

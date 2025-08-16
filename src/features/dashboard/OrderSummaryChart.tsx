@@ -2,8 +2,12 @@ import Chart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { LineChart } from "lucide-react";
+import { useOrderSummary } from "@/hooks/useDashboard";
 
 export default function OrderSummaryChart() {
+
+    const orderSummaryData = useOrderSummary();
+
     const chartOptions: ApexOptions = {
         chart: {
             type: "area",
@@ -18,7 +22,7 @@ export default function OrderSummaryChart() {
             width: 3,
         },
         xaxis: {
-            categories: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            categories: orderSummaryData.date,
         },
         grid: {
             strokeDashArray: 4,
@@ -32,7 +36,7 @@ export default function OrderSummaryChart() {
     const chartSeries = [
         {
             name: "Orders",
-            data: [30, 45, 40, 60, 55, 70, 65],
+            data: orderSummaryData.data,
         },
     ];
 

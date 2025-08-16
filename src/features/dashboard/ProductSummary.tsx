@@ -1,12 +1,12 @@
+import { useProductSummary } from "@/hooks/useDashboard";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { DollarSign } from "lucide-react";
 
-const salesData = [
-    { amount: "$125.2K", label: "Total Products", },
-    { amount: "1,234", label: "Active Products" },
-];
 
 export default function ProductSummary() {
+
+    const productSummaryData = useProductSummary();
+
     return (
         <Card shadow="none" className="w-full h-full border-0 p-3 bg-danger-100">
             {/* Header */}
@@ -26,7 +26,7 @@ export default function ProductSummary() {
             {/* Body */}
             <CardBody className="pt-0">
                 <div className="grid grid-cols-4 gap-x-8 items-center justify-center">
-                    {salesData.map(({ amount, label }, idx) => (
+                    {productSummaryData.map(({ amount, label }, idx) => (
                         <div
                             key={idx}
                             className="text-center group cursor-pointer flex flex-col items-center"
