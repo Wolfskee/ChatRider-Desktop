@@ -15,7 +15,6 @@
     "dev:electron": "wait-on http://localhost:5173 && electron .",
     "type-check": "tsc --noEmit",
     "package": "npm run build && electron-builder",
-
     "dev:tauri": "cargo tauri dev",
     "build:tauri": "vite build --mode tauri && cargo tauri build"
   },
@@ -58,7 +57,8 @@
     "react-router-dom": "^7.8.0",
     "swr": "^2.3.6",
     "tree-kill": "^1.2.2",
-    "vite-tsconfig-paths": "^5.1.4"
+    "vite-tsconfig-paths": "^5.1.4",
+    "zustand": "^5.0.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",

@@ -52,7 +52,6 @@ export default function Sidebar() {
 
     const handleItemClick = (item: MenuItem) => {
         if (item.submenu) {
-            // Toggle submenu visibility - allow multiple submenus to be open
             const newOpenSubmenus = new Set(openSubmenus);
             if (newOpenSubmenus.has(item.id)) {
                 newOpenSubmenus.delete(item.id);
@@ -61,7 +60,6 @@ export default function Sidebar() {
             }
             setOpenSubmenus(newOpenSubmenus);
         } else {
-            // Set as active item for navigation
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
@@ -154,17 +152,15 @@ export default function Sidebar() {
             const width = window.innerWidth;
             setWindowWidth(width);
 
-            // Auto-collapse on small screens
             if (width < 768) {
                 setIsCollapsed(true);
             } else if (width >= 768 && windowWidth < 768) {
-                // Auto-expand when going from small to large screen
                 setIsCollapsed(false);
             }
         };
 
         window.addEventListener('resize', handleResize);
-        handleResize(); // Call once on mount
+        handleResize(); 
 
         return () => window.removeEventListener('resize', handleResize);
     }, [windowWidth]);
