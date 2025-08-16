@@ -1,9 +1,9 @@
 'use client';
 import fetcher from '@/lib/apiFetcher';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useState, useMemo} from 'react';
 import useSWR from 'swr';
-import Paginator from '@/components/Paginator/Paginator';
-import Filter from '@/components/Filter/Filter';
+
+import ShowUp from '@/components/animation/ShowUp';
 import {
   Table,
   TableHeader,
@@ -11,7 +11,13 @@ import {
   TableBody,
   TableRow,
   TableCell,
+  Pagination,
+  Select,
+  SelectItem,
+  Input,
 } from '@heroui/react';
+import CalendarButton from '@/features/documentation/CalendarButton';
+import ClientsTable from '@/features/clients/ClientsTable';
 
 // Mock 客户数据
 const mockClients = [
@@ -37,88 +43,14 @@ const columns = [
   { key: 'transactionCount', label: 'Transaction Count' },
 ];
 
+const PAGE_SIZE_OPTIONS = [5, 10, 15, 20];
+
 export default function ClientPage() {
-  const { data, error, isLoading } = useSWR('/api/clients', fetcher);
-
-  const [filters, setFilters] = useState<{ search?: string; tag?: string }>({});
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 5; // 这里改成 5 条每页测试分页效果
-
-  // 过滤数据
-  const filteredClients = useMemo(() => {
-    return mockClients.filter((c) => {
-      const matchesSearch =
-        !filters.search ||
-        c.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-        c.email.toLowerCase().includes(filters.search.toLowerCase());
-      const matchesTag = !filters.tag || c.tag === filters.tag;
-      return matchesSearch && matchesTag;
-    });
-  }, [filters]);
-
-  const pagedClients = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredClients.slice(start, start + pageSize);
-  }, [filteredClients, currentPage, pageSize]);
-
-  const availableTags = useMemo(() => Array.from(new Set(mockClients.map((c) => c.tag))), []);
-
-  // 使用 useCallback 避免无限渲染
-  const handleFilterChange = useCallback((f: { search?: string; tag?: string }) => {
-    setFilters(f);
-    setCurrentPage(1);
-  }, []);
-
-  if (error) return <p>Error loading clients</p>;
-  if (isLoading) return <p>Loading...</p>;
-
   return (
     <div className="flex flex-col h-full w-full">
-      {/* 功能区 */}
-      <Filter availableTags={availableTags} onFilterChange={handleFilterChange} />
-
-      {/* 数据区 */}
-      <div className="flex-1 flex flex-col overflow-auto mt-2">
-        <Table aria-label="Clients Table">
-          <TableHeader>
-            {columns.map((col) => (
-              <TableColumn key={col.key}>{col.label}</TableColumn>
-            ))}
-          </TableHeader>
-
-          <TableBody>
-            {pagedClients.length > 0 ? (
-              pagedClients.map((row) => (
-                <TableRow key={row.id}>
-                  {(columnKey) => {
-                    let value: string | number = row[columnKey as keyof typeof row] as string | number;
-                    if (columnKey === 'lastTransaction' && value) {
-                      value = new Date(value as string).toLocaleDateString();
-                    }
-                    return <TableCell>{value ?? '-'}</TableCell>;
-                  }}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow key="empty">
-                {() => (
-                  <TableCell colSpan={columns.length}>
-                    <div className="p-4 text-gray-500">No clients found.</div>
-                  </TableCell>
-                )}
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-
-        {/* 分页器 */}
-        <Paginator
-          currentPage={currentPage}
-          totalItems={filteredClients.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-        />
-      </div>
+      <ShowUp>
+        <ClientsTable />
+      </ShowUp>
     </div>
   );
 }
