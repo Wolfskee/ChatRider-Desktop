@@ -1,14 +1,11 @@
+import { useSalesOverview } from "@/hooks/useDashboard";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { HandCoins } from "lucide-react";
 
-const salesData = [
-    { amount: "$125.2K", label: "Revenue", },
-    { amount: "1,234", label: "Orders" },
-    { amount: "89.3%", label: "Conversion" },
-    { amount: "$98.5", label: "Avg Order" },
-];
-
 export default function SalesOverview() {
+
+    const salesData = useSalesOverview(); 
+
     return (
         <Card shadow="none" className="w-full h-full border-0 p-3 bg-primary-100">
             {/* Header */}
