@@ -9,9 +9,10 @@ import {
     useDisclosure,
     Chip
 } from "@heroui/react";
-import { PlusIcon, UploadIcon, XIcon } from "lucide-react";
+import { PlusIcon, UploadIcon } from "lucide-react";
 
 export default function AddFileButton() {
+    
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [files, setFiles] = useState<File[]>([]);
 
