@@ -13,31 +13,14 @@ export default function DashboardPage() {
     return (
         <ShowUp>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 w-full">
-                <div className="h-45">
-                    <SalesOverview />
-                </div>
-                <div className="h-45">
-                    <InventorySummary />
-                </div>
-
-                <div className="h-45">
-                    <PurchaseOverview />
-                </div>
-                <div className="h-45">
-                    <ProductSummary />
-                </div>
-                <div>
-                    <SalesPurchaseBarChart />
-                </div>
-                <div>
-                    <OrderSummaryChart />
-                </div>
-                <div>
-                    <TopSellngStock />
-                </div>
-                <div>
-                    <LowQuantityStock />
-                </div>
+                <SalesOverview />
+                <InventorySummary />
+                <PurchaseOverview />
+                <ProductSummary />
+                <SalesPurchaseBarChart />
+                <OrderSummaryChart />
+                <TopSellngStock />
+                <LowQuantityStock />
             </div>
         </ShowUp>
 
