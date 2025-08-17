@@ -13,6 +13,8 @@ import {
 } from '@heroui/react';
 import CalendarButton from '@/features/clients/CalendarButton';
 import FiltersButton from './FiltersButton';
+import AddClientButton from './addClientButton';
+import ExportButton from './ExportButton';
 
 const mockClients = [
   { id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '123-456-7890', tag: 'VIP', lastTransaction: '2025-08-01T10:00:00Z', transactionCount: 5 },
@@ -25,6 +27,16 @@ const mockClients = [
   { id: '8', name: 'Hank Brown', email: 'hank@example.com', phone: '890-123-4567', tag: 'Regular', lastTransaction: '2025-08-20T11:45:00Z', transactionCount: 1 },
   { id: '9', name: 'Ivy Green', email: 'ivy@example.com', phone: '901-234-5678', tag: 'VIP', lastTransaction: '2025-08-22T15:10:00Z', transactionCount: 9 },
   { id: '10', name: 'Jack Blue', email: 'jack@example.com', phone: '012-345-6789', tag: 'Regular', lastTransaction: '2025-08-25T10:05:00Z', transactionCount: 2 },
+  { id: '11', name: 'Karen White', email: 'karen@example.com', phone: '111-222-3333', tag: 'VIP', lastTransaction: '2025-08-26T09:45:00Z', transactionCount: 10 },
+  { id: '12', name: 'Leo Brown', email: 'leo@example.com', phone: '222-333-4444', tag: 'Regular', lastTransaction: '2025-08-27T14:20:00Z', transactionCount: 3 },
+  { id: '13', name: 'Mia Black', email: 'mia@example.com', phone: '333-444-5555', tag: 'VIP', lastTransaction: '2025-08-28T12:10:00Z', transactionCount: 6 },
+  { id: '14', name: 'Noah Green', email: 'noah@example.com', phone: '444-555-6666', tag: 'Regular', lastTransaction: '2025-08-28T16:30:00Z', transactionCount: 5 },
+  { id: '15', name: 'Olivia Blue', email: 'olivia@example.com', phone: '555-666-7777', tag: 'VIP', lastTransaction: '2025-08-29T10:25:00Z', transactionCount: 7 },
+  { id: '16', name: 'Paul Gray', email: 'paul@example.com', phone: '666-777-8888', tag: 'Regular', lastTransaction: '2025-08-30T15:00:00Z', transactionCount: 2 },
+  { id: '17', name: 'Quincy Black', email: 'quincy@example.com', phone: '777-888-9999', tag: 'VIP', lastTransaction: '2025-08-31T13:15:00Z', transactionCount: 8 },
+  { id: '18', name: 'Rachel White', email: 'rachel@example.com', phone: '888-999-0000', tag: 'Regular', lastTransaction: '2025-09-01T11:50:00Z', transactionCount: 4 },
+  { id: '19', name: 'Sam Green', email: 'sam@example.com', phone: '999-000-1111', tag: 'VIP', lastTransaction: '2025-09-02T09:40:00Z', transactionCount: 9 },
+  { id: '20', name: 'Tina Brown', email: 'tina@example.com', phone: '000-111-2222', tag: 'Regular', lastTransaction: '2025-09-03T14:10:00Z', transactionCount: 1 },
 ];
 
 const columns = [
@@ -36,13 +48,14 @@ const columns = [
   { key: 'transactionCount', label: 'Transaction Count' },
 ];
 
-const PAGE_SIZE_OPTIONS = [5, 10, 15, 20];
+const PAGE_SIZE_OPTIONS = [10, 15, 20];
 
 export default function ClientsTable() {
   const [filterValue, setFilterValue] = useState('');
   const [tagFilter, setTagFilter] = useState('all');
-  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string> | 'all'>(new Set());
 
   const availableTags = useMemo(() => Array.from(new Set(mockClients.map((c) => c.tag))), []);
 
@@ -66,7 +79,8 @@ export default function ClientsTable() {
 
   const topContent = (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between gap-3 items-end">
+      {/* 搜索框这一行的功能件 */}
+      <div className="flex flex-row gap-3 h-12 items-end justify-between">
         <Input
           variant="bordered"
           isClearable
@@ -76,12 +90,18 @@ export default function ClientsTable() {
           onClear={() => setFilterValue('')}
           onValueChange={setFilterValue}
         />
-        <div className="flex gap-3">
-            <CalendarButton/>
+        <CalendarButton/>
+        <div className="flex gap-3 ml-9 items-end" >
+            <AddClientButton/>
             <FiltersButton
               tagFilter={tagFilter}
               setTagFilter={setTagFilter}
               availableTags={availableTags}
+            />
+            <ExportButton
+              selectedKeys={selectedKeys}
+              data={filteredClients}
+              columns={columns}
             />
         </div>
       </div>
@@ -94,15 +114,20 @@ export default function ClientsTable() {
           label="Rows per page"
           size="sm"
           className="max-w-[220px]"
-         
-          defaultSelectedKeys={[String(rowsPerPage)]}
+          selectedKeys={[String(rowsPerPage)]}
           onChange={e => {
-            setRowsPerPage(Number(e.target.value));
-            setPage(1);
+            const value = Number(e.target.value);
+            if (value === rowsPerPage) {
+              setRowsPerPage(10);
+              setPage(1);
+            } else {
+              setRowsPerPage(value);
+              setPage(1);
+            }
           }}
         >
           {PAGE_SIZE_OPTIONS.map(size => (
-            <SelectItem key={String(size)}>{size} per page</SelectItem>
+            <SelectItem key={String(size)}>{size}</SelectItem>
           ))}
         </Select>
       </div>
@@ -110,7 +135,7 @@ export default function ClientsTable() {
   );
 
   const bottomContent = (
-    <div className="py-2 px-2 flex justify-between items-center">
+    <div className="py-2 px-2 flex justify-center items-center">
       <Pagination
         variant="bordered"
         color="primary"
@@ -126,12 +151,23 @@ export default function ClientsTable() {
       aria-label="Clients Table"
       bottomContent={bottomContent}
       bottomContentPlacement="outside"
-      classNames={{ wrapper: 'max-h-[calc(100vh-370px)] h-full' }}
+      classNames={{ wrapper: 'h-full min-h-[480px]' }}
       topContent={topContent}
       topContentPlacement="outside"
+      selectedKeys={selectedKeys}
+      selectionMode="multiple"
+      onSelectionChange={keys => {
+        if (keys === 'all') {
+          setSelectedKeys('all');
+        } else {
+          setSelectedKeys(new Set(keys as Iterable<string>));
+        }
+      }}
     >
       <TableHeader columns={columns}>
-        {(col) => <TableColumn key={col.key}>{col.label}</TableColumn>}
+        {(col) => (
+          <TableColumn key={col.key} className="text-lg text-center" align="center">{col.label}</TableColumn>
+        )}
       </TableHeader>
       <TableBody items={pagedClients} emptyContent={"No clients found."}>
         {(row) => (
@@ -141,7 +177,7 @@ export default function ClientsTable() {
               if (columnKey === 'lastTransaction' && value) {
                 value = new Date(value as string).toLocaleDateString();
               }
-              return <TableCell>{value ?? '-'}</TableCell>;
+              return <TableCell className="text-center">{value ?? '-'}</TableCell>;
             }}
           </TableRow>
         )}
