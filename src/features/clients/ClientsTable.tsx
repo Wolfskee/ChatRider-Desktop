@@ -76,12 +76,14 @@ export default function ClientsTable() {
           onClear={() => setFilterValue('')}
           onValueChange={setFilterValue}
         />
-        <CalendarButton />
-        <FiltersButton
-          tagFilter={tagFilter}
-          setTagFilter={setTagFilter}
-          availableTags={availableTags}
-        />
+        <div className="flex gap-3">
+            <CalendarButton/>
+            <FiltersButton
+              tagFilter={tagFilter}
+              setTagFilter={setTagFilter}
+              availableTags={availableTags}
+            />
+        </div>
       </div>
       <div className="flex justify-between items-center">
         <span className="text-default-400 text-small">

@@ -17,9 +17,10 @@ const FiltersButton: React.FC<FiltersButtonProps> = ({
       variant="bordered"
       label="Tag filter"
       size="sm"
+
       selectedKeys={[tagFilter]}
       onChange={e => setTagFilter(e.target.value)}
-      className="max-w-[180px]"
+      className="min-w-[120px] max-w-[180px]"
     >
       <SelectItem key="all">All</SelectItem>
       <>
