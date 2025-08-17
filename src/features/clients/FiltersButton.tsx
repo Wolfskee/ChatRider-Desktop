@@ -17,13 +17,21 @@ const FiltersButton: React.FC<FiltersButtonProps> = ({
       variant="bordered"
       label="Tag filter"
       size="sm"
+      
 
       selectedKeys={[tagFilter]}
-      onChange={e => setTagFilter(e.target.value)}
-      className="min-w-[120px] max-w-[180px]"
+      onChange={e => {
+        const value = e.target.value;
+        if (!value || value === tagFilter) {
+          setTagFilter('all');
+        } else {
+          setTagFilter(value);
+        }
+      }}
+      className="min-w-[120px] max-w-[180px] flex-3"
     >
-      <SelectItem key="all">All</SelectItem>
       <>
+        <SelectItem key="all">All</SelectItem>
         {availableTags.map(tag => (
           <SelectItem key={tag}>{tag}</SelectItem>
         ))}
