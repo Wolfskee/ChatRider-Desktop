@@ -8,7 +8,7 @@ A modern desktop application built with **React**, **Vite**, **Tailwind CSS**, a
 
 - **Fast and responsive UI** with React + Tailwind CSS  
 - **Vite-powered frontend** for lightning-fast development  
-- **Dual backend support**: switch between Electron and Tauri builds  
+- **Dual frontend runtime support**: switch between Electron and Tauri builds  
 - **Native desktop capabilities**: tray, window controls, and system notifications  
 - **Integrated Python backend** support via Tauri or Electron  
 

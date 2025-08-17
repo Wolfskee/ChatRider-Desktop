@@ -1,14 +1,11 @@
+import { usePurchaseOverview } from "@/hooks/useDashboard";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { ShoppingCart } from "lucide-react";
 
-const salesData = [
-    { amount: "$125.2K", label: "Purchases", },
-    { amount: "$1,234", label: "Cost" },
-    { amount: "89", label: "Cancel" },
-    { amount: "$98.5", label: "Return" },
-];
-
 export default function PurchaseOverview() {
+
+    const purchaseOverviewData = usePurchaseOverview();
+
     return (
         <Card shadow="none" className="w-full h-full border-0 p-3 bg-warning-200">
             {/* Header */}
@@ -28,7 +25,7 @@ export default function PurchaseOverview() {
             {/* Body */}
             <CardBody className="pt-0">
                 <div className="grid grid-cols-4 gap-x-8 items-center justify-center">
-                    {salesData.map(({ amount, label }, idx) => (
+                    {purchaseOverviewData.map(({ amount, label }, idx) => (
                         <div
                             key={idx}
                             className="text-center group cursor-pointer flex flex-col items-center"

@@ -2,8 +2,12 @@ import Chart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
 import { Card, CardBody, CardHeader } from "@heroui/react";
 import { BarChart } from "lucide-react";
+import { useSalesPurchase } from "@/hooks/useDashboard";
 
 export default function SalesPurchaseBarChart() {
+
+    const salesPurchaseData = useSalesPurchase();
+
     const chartOptions: ApexOptions = {
         chart: {
             type: "bar",
@@ -24,7 +28,7 @@ export default function SalesPurchaseBarChart() {
             strokeDashArray: 2,
         },
         xaxis: {
-            categories: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+            categories: salesPurchaseData.categories,
         },
         colors: ["#17C964", "#F31260"],
         legend: {
@@ -34,14 +38,8 @@ export default function SalesPurchaseBarChart() {
     };
 
     const chartSeries: ApexAxisChartSeries = [
-        {
-            name: "Sales",
-            data: [30, 40, 45, 50, 49, 60],
-        },
-        {
-            name: "Purchase",
-            data: [25, 35, 40, 48, 44, 55],
-        },
+        salesPurchaseData.sales,
+        salesPurchaseData.purchase,
     ];
 
     return (
