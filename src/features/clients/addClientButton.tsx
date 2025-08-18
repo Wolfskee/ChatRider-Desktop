@@ -23,7 +23,7 @@ export default function AddClientButton() {
                 endContent={<PlusIcon />}
                 className="flex-2"
             >
-                Add File
+                Add Client
             </Button>
 
             

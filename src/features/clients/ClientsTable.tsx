@@ -17,8 +17,6 @@ import AddClientButton from './addClientButton';
 import ExportButton from './ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue } from "@heroui/react";
-import { useAsyncList } from "@react-stately/data";
-import type { AsyncListLoadOptions, AsyncListOptions } from "@react-stately/data";
 
 const mockClients = [
   { id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '123-456-7890', tag: 'VIP', lastTransaction: '2025-08-01T10:00:00Z', transactionCount: 5 },
@@ -138,7 +136,7 @@ export default function ClientsTable() {
   const pages = Math.ceil(filteredClients.length / rowsPerPage) || 1;
 
   const topContent = (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {/* 搜索框和右侧按钮组同一行 */}
       <div className="flex justify-between gap-3 items-end">
         <Input
@@ -151,15 +149,14 @@ export default function ClientsTable() {
           onValueChange={setFilterValue}
         />
         <div className="flex gap-3">
-          <CalendarButton className="w-auto min-w-[44px] max-w-[120px]" value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddClientButton className="w-auto min-w-[44px] max-w-[120px]" />
+          <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
+          <AddClientButton />
           <FiltersButton
-            className="w-auto min-w-[44px] max-w-[120px]"
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
             availableTags={availableTags}
           />
-          <ExportButton className="w-auto min-w-[44px] max-w-[120px]" selectedKeys={selectedKeys} data={filteredClients} columns={columns} />
+          <ExportButton selectedKeys={selectedKeys} data={filteredClients} columns={columns} />
         </div>
       </div>
       <div className="flex justify-between items-center">
