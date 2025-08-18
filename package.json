@@ -43,6 +43,7 @@
     "@heroui/react": "^2.8.2",
     "@heroui/styles": "^3.0.0-alpha.13",
     "@heroui/theme": "^2.4.20",
+    "@react-stately/data": "^3.13.2",
     "@tailwindcss/vite": "^4.1.11",
     "@tauri-apps/api": "^2.7.0",
     "apexcharts": "^5.3.3",
