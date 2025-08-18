@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableHeader,
@@ -11,35 +11,13 @@ import {
   SelectItem,
   Input,
 } from '@heroui/react';
-import CalendarButton from '@/features/clients/CalendarButton';
-import FiltersButton from './FiltersButton';
-import AddClientButton from './addClientButton';
-import ExportButton from './ExportButton';
+import CalendarButton from '@/features/sharedComponents/CalendarButton';
+import FiltersButton from '../sharedComponents/FiltersButton';
+import AddEntityButton from '../sharedComponents/AddEntityButton';
+import EntityEditPage from '../sharedComponents/EntityEditPage';
+import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
-import { getKeyValue } from "@heroui/react";
-
-const mockClients = [
-  { id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '123-456-7890', tag: 'VIP', lastTransaction: '2025-08-01T10:00:00Z', transactionCount: 5 },
-  { id: '2', name: 'Bob Smith', email: 'bob@example.com', phone: '234-567-8901', tag: 'Regular', lastTransaction: '2025-08-05T14:30:00Z', transactionCount: 3 },
-  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', phone: '345-678-9012', tag: 'VIP', lastTransaction: '2025-08-08T09:15:00Z', transactionCount: 8 },
-  { id: '4', name: 'David Lee', email: 'david@example.com', phone: '456-789-0123', tag: 'Regular', lastTransaction: '2025-08-10T11:45:00Z', transactionCount: 2 },
-  { id: '5', name: 'Eva Green', email: 'eva@example.com', phone: '567-890-1234', tag: 'VIP', lastTransaction: '2025-08-12T16:20:00Z', transactionCount: 6 },
-  { id: '6', name: 'Frank White', email: 'frank@example.com', phone: '678-901-2345', tag: 'Regular', lastTransaction: '2025-08-15T09:00:00Z', transactionCount: 4 },
-  { id: '7', name: 'Grace Black', email: 'grace@example.com', phone: '789-012-3456', tag: 'VIP', lastTransaction: '2025-08-18T13:30:00Z', transactionCount: 7 },
-  { id: '8', name: 'Hank Brown', email: 'hank@example.com', phone: '890-123-4567', tag: 'Regular', lastTransaction: '2025-08-20T11:45:00Z', transactionCount: 1 },
-  { id: '9', name: 'Ivy Green', email: 'ivy@example.com', phone: '901-234-5678', tag: 'VIP', lastTransaction: '2025-08-22T15:10:00Z', transactionCount: 9 },
-  { id: '10', name: 'Jack Blue', email: 'jack@example.com', phone: '012-345-6789', tag: 'Regular', lastTransaction: '2025-08-25T10:05:00Z', transactionCount: 2 },
-  { id: '11', name: 'Karen White', email: 'karen@example.com', phone: '111-222-3333', tag: 'VIP', lastTransaction: '2025-08-26T09:45:00Z', transactionCount: 10 },
-  { id: '12', name: 'Leo Brown', email: 'leo@example.com', phone: '222-333-4444', tag: 'Regular', lastTransaction: '2025-08-27T14:20:00Z', transactionCount: 3 },
-  { id: '13', name: 'Mia Black', email: 'mia@example.com', phone: '333-444-5555', tag: 'VIP', lastTransaction: '2025-08-28T12:10:00Z', transactionCount: 6 },
-  { id: '14', name: 'Noah Green', email: 'noah@example.com', phone: '444-555-6666', tag: 'Regular', lastTransaction: '2025-08-28T16:30:00Z', transactionCount: 5 },
-  { id: '15', name: 'Olivia Blue', email: 'olivia@example.com', phone: '555-666-7777', tag: 'VIP', lastTransaction: '2025-08-29T10:25:00Z', transactionCount: 7 },
-  { id: '16', name: 'Paul Gray', email: 'paul@example.com', phone: '666-777-8888', tag: 'Regular', lastTransaction: '2025-08-30T15:00:00Z', transactionCount: 2 },
-  { id: '17', name: 'Quincy Black', email: 'quincy@example.com', phone: '777-888-9999', tag: 'VIP', lastTransaction: '2025-08-31T13:15:00Z', transactionCount: 8 },
-  { id: '18', name: 'Rachel White', email: 'rachel@example.com', phone: '888-999-0000', tag: 'Regular', lastTransaction: '2025-09-01T11:50:00Z', transactionCount: 4 },
-  { id: '19', name: 'Sam Green', email: 'sam@example.com', phone: '999-000-1111', tag: 'VIP', lastTransaction: '2025-09-02T09:40:00Z', transactionCount: 9 },
-  { id: '20', name: 'Tina Brown', email: 'tina@example.com', phone: '000-111-2222', tag: 'Regular', lastTransaction: '2025-09-03T14:10:00Z', transactionCount: 1 },
-];
+import { getKeyValue, CircularProgress } from "@heroui/react";
 
 const columns = [
   { key: 'name', label: 'Name' },
@@ -53,6 +31,8 @@ const columns = [
 const PAGE_SIZE_OPTIONS = [10, 15, 20];
 
 export default function ClientsTable() {
+  const [clients, setClients] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterValue, setFilterValue] = useState('');
   const [tagFilter, setTagFilter] = useState('all');
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -62,10 +42,40 @@ export default function ClientsTable() {
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
 
-  const availableTags = useMemo(() => Array.from(new Set(mockClients.map((c) => c.tag))), []);
+  useEffect(() => {
+    setLoading(true);
+    // 模拟异步加载
+    setTimeout(() => {
+      setClients([
+        { id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '123-456-7890', tag: 'VIP', lastTransaction: '2025-08-01T10:00:00Z', transactionCount: 5 },
+        { id: '2', name: 'Bob Smith', email: 'bob@example.com', phone: '234-567-8901', tag: 'Regular', lastTransaction: '2025-08-05T14:30:00Z', transactionCount: 3 },
+        { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', phone: '345-678-9012', tag: 'VIP', lastTransaction: '2025-08-08T09:15:00Z', transactionCount: 8 },
+        { id: '4', name: 'David Lee', email: 'david@example.com', phone: '456-789-0123', tag: 'Regular', lastTransaction: '2025-08-10T11:45:00Z', transactionCount: 2 },
+        { id: '5', name: 'Eva Green', email: 'eva@example.com', phone: '567-890-1234', tag: 'VIP', lastTransaction: '2025-08-12T16:20:00Z', transactionCount: 6 },
+        { id: '6', name: 'Frank White', email: 'frank@example.com', phone: '678-901-2345', tag: 'Regular', lastTransaction: '2025-08-15T09:00:00Z', transactionCount: 4 },
+        { id: '7', name: 'Grace Black', email: 'grace@example.com', phone: '789-012-3456', tag: 'VIP', lastTransaction: '2025-08-18T13:30:00Z', transactionCount: 7 },
+        { id: '8', name: 'Hank Brown', email: 'hank@example.com', phone: '890-123-4567', tag: 'Regular', lastTransaction: '2025-08-20T11:45:00Z', transactionCount: 1 },
+        { id: '9', name: 'Ivy Green', email: 'ivy@example.com', phone: '901-234-5678', tag: 'VIP', lastTransaction: '2025-08-22T15:10:00Z', transactionCount: 9 },
+        { id: '10', name: 'Jack Blue', email: 'jack@example.com', phone: '012-345-6789', tag: 'Regular', lastTransaction: '2025-08-25T10:05:00Z', transactionCount: 2 },
+        { id: '11', name: 'Karen White', email: 'karen@example.com', phone: '111-222-3333', tag: 'VIP', lastTransaction: '2025-08-26T09:45:00Z', transactionCount: 10 },
+        { id: '12', name: 'Leo Brown', email: 'leo@example.com', phone: '222-333-4444', tag: 'Regular', lastTransaction: '2025-08-27T14:20:00Z', transactionCount: 3 },
+        { id: '13', name: 'Mia Black', email: 'mia@example.com', phone: '333-444-5555', tag: 'VIP', lastTransaction: '2025-08-28T12:10:00Z', transactionCount: 6 },
+        { id: '14', name: 'Noah Green', email: 'noah@example.com', phone: '444-555-6666', tag: 'Regular', lastTransaction: '2025-08-28T16:30:00Z', transactionCount: 5 },
+        { id: '15', name: 'Olivia Blue', email: 'olivia@example.com', phone: '555-666-7777', tag: 'VIP', lastTransaction: '2025-08-29T10:25:00Z', transactionCount: 7 },
+        { id: '16', name: 'Paul Gray', email: 'paul@example.com', phone: '666-777-8888', tag: 'Regular', lastTransaction: '2025-08-30T15:00:00Z', transactionCount: 2 },
+        { id: '17', name: 'Quincy Black', email: 'quincy@example.com', phone: '777-888-9999', tag: 'VIP', lastTransaction: '2025-08-31T13:15:00Z', transactionCount: 8 },
+        { id: '18', name: 'Rachel White', email: 'rachel@example.com', phone: '888-999-0000', tag: 'Regular', lastTransaction: '2025-09-01T11:50:00Z', transactionCount: 4 },
+        { id: '19', name: 'Sam Green', email: 'sam@example.com', phone: '999-000-1111', tag: 'VIP', lastTransaction: '2025-09-02T09:40:00Z', transactionCount: 9 },
+        { id: '20', name: 'Tina Brown', email: 'tina@example.com', phone: '000-111-2222', tag: 'Regular', lastTransaction: '2025-09-03T14:10:00Z', transactionCount: 1 },
+      ]);
+      setLoading(false);
+    }, 600);
+  }, []);
+
+  const availableTags = useMemo(() => Array.from(new Set(clients.map((c) => c.tag))), [clients]);
 
   const filteredClients = useMemo(() => {
-    return mockClients.filter((c) => {
+    return clients.filter((c) => {
       const matchesSearch =
         !filterValue ||
         c.name.toLowerCase().includes(filterValue.toLowerCase()) ||
@@ -85,7 +95,7 @@ export default function ClientsTable() {
       }
       return matchesSearch && matchesTag && matchesDate;
     });
-  }, [filterValue, tagFilter, selectedRange]);
+  }, [clients, filterValue, tagFilter, selectedRange]);
 
   const sortedClients = useMemo(() => {
     if (!sortDescriptor) return filteredClients;
@@ -150,7 +160,7 @@ export default function ClientsTable() {
         />
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddClientButton />
+          <AddEntityButton entityType="client" EditPageComponent={EntityEditPage} />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -181,7 +191,7 @@ export default function ClientsTable() {
           }}
         >
           {PAGE_SIZE_OPTIONS.map(size => (
-            <SelectItem key={String(size)}>{size}</SelectItem>
+            <SelectItem key={String(size)} textValue={String(size)}>{size}</SelectItem>
           ))}
         </Select>
       </div>
@@ -200,7 +210,7 @@ export default function ClientsTable() {
     </div>
   );
 
-  type Client = typeof mockClients[0];
+  type Client = typeof clients[0];
   return (
     <div className="w-full h-full items-center flex">
       <Table
@@ -244,8 +254,15 @@ export default function ClientsTable() {
             <TableColumn key={col.key} allowsSorting className="text-lg text-center" align="center">{col.label}</TableColumn>
           ))}
         </TableHeader>
-        <TableBody items={pagedClients} emptyContent={"No clients found."}>
-          {(row: typeof mockClients[0]) => (
+        <TableBody
+          items={loading ? [] : pagedClients}
+          emptyContent={loading ? (
+            <div className="w-full h-[200px] flex items-center justify-center">
+              <CircularProgress label="Loading..." />
+            </div>
+          ) : "No clients found."}
+        >
+          {(row: typeof clients[0]) => (
             <TableRow key={row.id}>
               {(columnKey) => {
                 let value = getKeyValue(row, columnKey);
