@@ -94,6 +94,8 @@ export default function EditPageTemplate({
 
   // 保存
   const handleSave = () => {
+    const clientJson = JSON.stringify(client, null, 2);
+    console.log('保存的客户信息:', clientJson);
     onSave?.(client);
   };
 
