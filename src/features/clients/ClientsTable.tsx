@@ -46,13 +46,25 @@ export default function ClientsTable() {
 
   useEffect(() => {
     setLoading(true);
-    fetcher('/api/clients')
-      .then((data) => {
-        console.log('后端返回数据:', data);
-        setClients(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+  fetcher('/api/clients')
+    .then((data) => {
+      // 兼容后端返回的数组结构
+      const rawClients = Array.isArray(data[0]) ? data[0] : data;
+      // 字段映射
+      const mappedClients = rawClients.map((c: any) => ({
+        id: c.id,
+        name: c.client_name,
+        email: c.email,
+        phone: c.contact_number,
+        tag: Array.isArray(c.tags) ? c.tags[0] : c.tags, // 只取第一个tag
+        lastTransaction: c.updated_at || '', // 如果有
+        transactionCount: c.transactionCount || '', // 如果有
+        // 你可以根据需要添加更多字段
+      }));
+      setClients(mappedClients);
+      setLoading(false);
+    })
+    .catch(() => setLoading(false));
   }, []);
 
   const availableTags = useMemo(() => Array.from(new Set(clients.map((c) => c.tag))), [clients]);
