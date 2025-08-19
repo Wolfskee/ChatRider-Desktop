@@ -46,7 +46,7 @@ const defaultClient: ClientData = {
   creationDate: '',
 };
 
-export default function ClientEditPage({
+export default function EditPageTemplate({
   initialClient,
   onSave,
   onCancel,
@@ -93,7 +93,41 @@ export default function ClientEditPage({
   };
 
   // 保存
-  const handleSave = () => {
+  const handleSave = async () => {
+        // 映射前端字段为后端字段
+    const payload = {
+      user_type: client.userType,
+      client_name: client.name,
+      contact_number: client.phone,
+      email: client.email,
+      address_street: client.street,
+      address_city: client.city,
+      address_province: client.province,
+      address_postalcode: client.zip,
+      address_country: client.country,
+      website: client.website,
+      tags: client.tags,
+      // 你可以根据需要添加其他字段，比如 tax_id, times, notes
+    };
+
+    const clientJson = JSON.stringify(payload, null, 2);
+    console.log('保存的客户信息:', clientJson);
+
+    // 发送到后端
+    try {
+      const res = await fetch('http://localhost:8000/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        throw new Error('Failed to save client');
+      }
+      console.log('已发送到后端');
+    } catch (err) {
+      console.error('发送到后端失败:', err);
+    }
+
     onSave?.(client);
   };
 
@@ -250,7 +284,7 @@ export default function ClientEditPage({
                 color="primary"
                 className="flex items-center gap-1 mb-1"
                 onClose={() => isEditable && handleRemoveTag(tag)}
-                closeable={isEditable}
+                isCloseable={isEditable}
               >
                 {tag}
               </Chip>
@@ -273,7 +307,11 @@ export default function ClientEditPage({
 
       {/* 第四行：Tabs */}
       <div className="w-full">
-        <Tabs selectedKey={tabKey} onSelectionChange={setTabKey} aria-label="Client Tabs">
+        <Tabs
+          selectedKey={tabKey}
+          onSelectionChange={(key) => setTabKey(String(key))}
+          aria-label="Client Tabs"
+        >
           <Tab key="contacts" title="Contacts" />
           <Tab key="production" title="Production Appointment" />
           <Tab key="accounting" title="Accounting" />
