@@ -93,9 +93,25 @@ export default function EditPageTemplate({
   };
 
   // 保存
-  const handleSave = () => {
+  const handleSave = async () => {
     const clientJson = JSON.stringify(client, null, 2);
     console.log('保存的客户信息:', clientJson);
+
+    // 发送到后端
+    try {
+      const res = await fetch('http://localhost:8000/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(client),
+      });
+      if (!res.ok) {
+        throw new Error('Failed to save client');
+      }
+      console.log('已发送到后端');
+    } catch (err) {
+      console.error('发送到后端失败:', err);
+    }
+
     onSave?.(client);
   };
 
@@ -252,7 +268,7 @@ export default function EditPageTemplate({
                 color="primary"
                 className="flex items-center gap-1 mb-1"
                 onClose={() => isEditable && handleRemoveTag(tag)}
-                closeable={isEditable ? "true" : undefined}
+                isCloseable={isEditable}
               >
                 {tag}
               </Chip>
@@ -275,7 +291,11 @@ export default function EditPageTemplate({
 
       {/* 第四行：Tabs */}
       <div className="w-full">
-        <Tabs selectedKey={tabKey} onSelectionChange={setTabKey} aria-label="Client Tabs">
+        <Tabs
+          selectedKey={tabKey}
+          onSelectionChange={(key) => setTabKey(String(key))}
+          aria-label="Client Tabs"
+        >
           <Tab key="contacts" title="Contacts" />
           <Tab key="production" title="Production Appointment" />
           <Tab key="accounting" title="Accounting" />

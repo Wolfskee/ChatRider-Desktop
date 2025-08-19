@@ -19,6 +19,7 @@ import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import fetcher from '@/lib/apiFetcher';
+import EditPageTemplate from '../sharedComponents/EditPageTemplate';
 
 const columns = [
   { key: 'name', label: 'Name' },
@@ -142,7 +143,7 @@ export default function ClientsTable() {
         />
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddEntityButton entityType="client" EditPageComponent={EntityEditPage} />
+          <AddEntityButton entityType="client" EditPageComponent={EditPageTemplate} />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -194,7 +195,7 @@ export default function ClientsTable() {
 
   type Client = typeof clients[0];
   return (
-    <div className="w-full h-full items-center flex">
+    <div className="w-full h-full">
       <Table
         aria-label="Clients Table"
         bottomContent={bottomContent}

@@ -188,7 +188,7 @@ export default function SuppliersTable() {
   );
 
   return (
-    <div className="w-full h-full items-center flex">
+    <div className="w-full h-full">
       <Table
         aria-label="Suppliers Table"
         bottomContent={bottomContent}
