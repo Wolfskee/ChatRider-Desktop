@@ -10,6 +10,7 @@ import SuppliersPage from './pages/SuppliersPage.tsx';
 import OrdersPage from './pages/OrdersPage.tsx';
 import DialogsPage from './pages/DialogsPage.tsx';
 import DocumentationPage from './pages/DocumentationPage.tsx';
+import EditPageTemplate from './pages/EditPageTemplate';
 
 export default function App() {
   return (
@@ -26,6 +27,8 @@ export default function App() {
               <Route path="orders" element={<OrdersPage />} />
               <Route path="dialogs" element={<DialogsPage />} />
               <Route path="documentation" element={<DocumentationPage />} />
+              <Route path="add-client" element={<EditPageTemplate />} />
+              <Route path="add-supplier" element={<EditPageTemplate />} />
             </Route>
           </Routes>
         </Provider>

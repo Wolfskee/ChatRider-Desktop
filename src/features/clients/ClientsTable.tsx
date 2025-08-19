@@ -14,12 +14,10 @@ import {
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
-import EntityEditPage from '../sharedComponents/EntityEditPage';
 import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import fetcher from '@/lib/apiFetcher';
-import EditPageTemplate from '../sharedComponents/EditPageTemplate';
 
 const columns = [
   { key: 'name', label: 'Name' },
@@ -155,7 +153,7 @@ export default function ClientsTable() {
         />
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddEntityButton entityType="client" EditPageComponent={EditPageTemplate} />
+          <AddEntityButton entityType="client" pageUrl="/add-client" />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -209,10 +207,11 @@ export default function ClientsTable() {
   return (
     <div className="w-full h-full">
       <Table
+        isHeaderSticky
         aria-label="Clients Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
-        classNames={{ wrapper: 'max-h-[calc(100vh-370px)] h-full' }}
+        classNames={{ wrapper: 'h-[calc(100vh-370px)]' }}
         topContent={topContent}
         topContentPlacement="outside"
         selectedKeys={selectedKeys}
@@ -246,7 +245,7 @@ export default function ClientsTable() {
       >
         <TableHeader>
           {columns.map(col => (
-            <TableColumn key={col.key} allowsSorting className="text-lg text-center" align="center">{col.label}</TableColumn>
+            <TableColumn key={col.key} allowsSorting className="text-lg text-left" align="start">{col.label}</TableColumn>
           ))}
         </TableHeader>
         <TableBody
@@ -264,7 +263,7 @@ export default function ClientsTable() {
                 if (columnKey === 'lastTransaction' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
-                return <TableCell className="text-center">{value ?? '-'}</TableCell>;
+                return <TableCell className="text-left">{value ?? '-'}</TableCell>;
               }}
             </TableRow>
           )}

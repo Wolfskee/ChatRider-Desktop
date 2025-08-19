@@ -14,7 +14,6 @@ import {
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
-import EntityEditPage from '../sharedComponents/EntityEditPage';
 import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
@@ -137,7 +136,7 @@ export default function SuppliersTable() {
         />
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddEntityButton entityType="supplier" EditPageComponent={EntityEditPage} />
+          <AddEntityButton entityType="supplier" pageUrl="/add-supplier" />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -190,10 +189,11 @@ export default function SuppliersTable() {
   return (
     <div className="w-full h-full">
       <Table
+        isHeaderSticky
         aria-label="Suppliers Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
-        classNames={{ wrapper: 'max-h-[calc(100vh-370px)] h-full' }}
+        classNames={{ wrapper: 'h-[calc(100vh-370px)]' }}
         topContent={topContent}
         topContentPlacement="outside"
         selectedKeys={selectedKeys}

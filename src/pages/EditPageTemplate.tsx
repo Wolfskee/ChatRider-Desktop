@@ -9,6 +9,7 @@ import {
   Tabs,
   Tab,
 } from '@heroui/react';
+import { useNavigate } from 'react-router-dom';
 
 export interface ClientData {
   avatar?: string;
@@ -55,6 +56,7 @@ export default function EditPageTemplate({
   onSave?: (client: ClientData) => void;
   onCancel?: () => void;
 }) {
+  const navigate = useNavigate();
   const [client, setClient] = useState<ClientData>(initialClient || defaultClient);
   const [newTag, setNewTag] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -324,7 +326,15 @@ export default function EditPageTemplate({
       {/* 第五行：两个按钮 */}
       <div className="flex flex-row gap-4 justify-center mt-2">
         <Button color="primary" onPress={handleSave}>Save</Button>
-        <Button color="default" onPress={onCancel}>Cancel</Button>
+        <Button color="default" onPress={() => {
+          if (onCancel) {
+            onCancel();
+          } else {
+            navigate(-1); // 返回上一个页面
+          }
+        }}>
+        Cancel
+        </Button>
       </div>
 
       {/* footer 最底部 */}
