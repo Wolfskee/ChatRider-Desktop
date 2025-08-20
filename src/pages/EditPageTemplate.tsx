@@ -73,7 +73,7 @@ export default function EditPageTemplate({
     if (location.pathname.startsWith('/edit-client')) {
       apiUrl = `/api/clients/${id}`;
     } else if (location.pathname.startsWith('/edit-supplier')) {
-      apiUrl = `/api/suppliers/${id}`;
+      apiUrl = `/api/supplier/${id}`;
     }
     if (apiUrl) {
       fetcher(apiUrl)
@@ -134,41 +134,118 @@ export default function EditPageTemplate({
 
   // 保存
   const handleSave = async () => {
-        // 映射前端字段为后端字段
-    const payload = {
-      user_type: data.userType,
-      client_name: data.name,
-      contact_number: data.phone,
-      email: data.email,
-      address_street: data.street,
-      address_city: data.city,
-      address_province: data.province,
-      address_postalcode: data.zip,
-      address_country: data.country,
-      website: data.website,
-      tags: data.tags,
-      // 你可以根据需要添加其他字段，比如 tax_id, times, notes
-    };
+    // 验证电话是否为空
+    if (!data.phone || data.phone.trim() === '') {
+      alert('Phone cannot be empty!');
+      return;
+    }
 
-    const clientJson = JSON.stringify(payload, null, 2);
-    console.log('保存的客户信息:', clientJson);
+    // 验证必填字段
+    if (!data.userType || data.userType.trim() === '') {
+      alert('Supplier type cannot be empty!');
+      return;
+    }
+
+    if (!data.name || data.name.trim() === '') {
+      alert('Name cannot be empty!');
+      return;
+    }
+
+    // 根据当前路径判断是 client 还是 supplier
+    let apiUrl = '';
+    let payload = {};
+    
+    if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+      // 检查电话是否已存在（新增时）
+      if (!id) {
+        try {
+          const existingClients = await fetcher('/api/clients');
+          const hasDuplicatePhone = existingClients.some((c: any) => 
+            c.contact_number === data.phone
+          );
+          if (hasDuplicatePhone) {
+            alert('The user accociated with this phone number already exists');
+            return;
+          }
+        } catch (err) {
+          console.error('check phone number duplicate failed:', err);
+        }
+      }
+      
+      apiUrl = 'http://localhost:8000/api/clients';
+      payload = {
+        user_type: data.userType,
+        client_name: data.name,
+        contact_number: data.phone,
+        email: data.email,
+        address_street: data.street,
+        address_city: data.city,
+        address_province: data.province,
+        address_postalcode: data.zip,
+        address_country: data.country,
+        website: data.website,
+        tags: data.tags,
+      };
+    } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
+      // 检查电话是否已存在（新增时）
+      if (!id) {
+        try {
+          const existingSuppliers = await fetcher('/api/supplier');
+          const hasDuplicatePhone = existingSuppliers.some((s: any) => 
+            s.contact_number === data.phone
+          );
+          if (hasDuplicatePhone) {
+            alert('The user accociated with this phone number already exists');
+            return;
+          }
+        } catch (err) {
+          console.error('check phone number duplicate failed:', err);
+        }
+      }
+      
+      apiUrl = 'http://localhost:8000/api/supplier';
+      payload = {
+        supplier_type: data.userType === 'company' ? 'Company' : 'Person',
+        name: data.name,
+        contact_number: data.phone,
+        email: data.email,
+        address_street: data.street,
+        address_city: data.city,
+        address_province: data.province,
+        address_postalcode: data.zip,
+        address_country: data.country,
+        website: data.website,
+        tags: data.tags,
+        payment_methods: [], // 添加后端期望的字段
+      };
+    }
+
+    // 调试日志
+    console.log('data.userType:', data.userType);
+    console.log('data.name:', data.name);
+    console.log('Final payload:', payload);
+
+    const jsonData = JSON.stringify(payload, null, 2);
+    console.log('save information:', jsonData);
 
     // 发送到后端
     try {
-      const res = await fetch('http://localhost:8000/api/clients', {
-        method: 'POST',
+      const res = await fetch(`${apiUrl}${id ? `/${id}` : ''}`, {
+        method: id ? 'PUT' : 'POST', // 编辑用 PUT，新增用 POST
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: jsonData,
       });
       if (!res.ok) {
-        throw new Error('Failed to save client');
+        throw new Error('Failed to save');
       }
-      console.log('已发送到后端');
+      console.log('send to backend successfully');
+      
+      // 保存成功后返回上一页
+      navigate(-1);
     } catch (err) {
-      console.error('发送到后端失败:', err);
+      console.error('send to backend failed:', err);
+      alert('save failed, please try again');
     }
-
-    onSave?.(data);
   };
 
   // 第一行：头像+右侧
@@ -365,13 +442,15 @@ export default function EditPageTemplate({
       <div className="flex flex-row gap-4 justify-center mt-2">
         <Button color="primary" onPress={handleSave}>Save</Button>
         <Button color="default" onPress={() => {
-          if (onCancel) {
-            onCancel();
+          if (location.pathname.startsWith('/edit-client')) {
+            navigate('/clients');
+          } else if (location.pathname.startsWith('/edit-supplier')) {
+            navigate('/suppliers');
           } else {
-            navigate(-1); // 返回上一个页面
+            navigate(-1);
           }
         }}>
-        Cancel
+          Cancel
         </Button>
       </div>
 

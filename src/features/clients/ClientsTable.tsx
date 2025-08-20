@@ -10,6 +10,7 @@ import {
   Select,
   SelectItem,
   Input,
+  Chip,
 } from '@heroui/react';
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
@@ -24,7 +25,7 @@ const columns = [
   { key: 'name', label: 'Name' },
   { key: 'email', label: 'Email' },
   { key: 'phone', label: 'Phone' },
-  { key: 'tag', label: 'Tag' },
+  { key: 'tags', label: 'Tags' },
   { key: 'lastTransaction', label: 'Last Transaction' },
   { key: 'transactionCount', label: 'Transaction Count' },
 ];
@@ -56,10 +57,9 @@ export default function ClientsTable() {
           name: c.client_name,
           email: c.email,
           phone: c.contact_number,
-          tag: Array.isArray(c.tags) ? c.tags[0] : c.tags, // 只取第一个tag
-          lastTransaction: c.updated_at || '', // 如果有
-          transactionCount: c.transactionCount || '', // 如果有
-          // 你可以根据需要添加更多字段
+          tags: c.tags, // 改为 tags，不要覆盖
+          lastTransaction: c.updated_at || '',
+          transactionCount: c.transactionCount || '',
         }));
         setClients(mappedClients);
         setLoading(false);
@@ -265,7 +265,24 @@ export default function ClientsTable() {
                 if (columnKey === 'lastTransaction' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
-                return <TableCell className="text-left">{value ?? '-'}</TableCell>;
+                if (columnKey === 'tags') {
+                  return (
+                    <TableCell key={columnKey} className="text-left">
+                      {Array.isArray(row.tags) && row.tags.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {row.tags.map((tag: string, index: number) => (
+                            <Chip key={index} size="sm" variant="flat" color="primary">
+                              {tag}
+                            </Chip>
+                          ))}
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </TableCell>
+                  );
+                }
+                return <TableCell key={columnKey} className="text-left">{value ?? '-'}</TableCell>;
               }}
             </TableRow>
           )}
