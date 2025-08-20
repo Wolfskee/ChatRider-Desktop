@@ -29,6 +29,8 @@ export default function App() {
               <Route path="documentation" element={<DocumentationPage />} />
               <Route path="add-client" element={<EditPageTemplate />} />
               <Route path="add-supplier" element={<EditPageTemplate />} />
+              <Route path="edit-client/:id" element={<EditPageTemplate />} />
+              <Route path="edit-supplier/:id" element={<EditPageTemplate />} />
             </Route>
           </Routes>
         </Provider>

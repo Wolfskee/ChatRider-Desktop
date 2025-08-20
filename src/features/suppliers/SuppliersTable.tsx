@@ -17,6 +17,7 @@ import AddEntityButton from '../sharedComponents/AddEntityButton';
 import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
+import { useNavigate } from 'react-router-dom';
 
 const columns = [
   { key: 'name', label: 'Name' },
@@ -40,6 +41,7 @@ export default function SuppliersTable() {
   const [selectedDate, setSelectedDate] = useState<any>(null);
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setLoading(true);
@@ -226,7 +228,7 @@ export default function SuppliersTable() {
       >
         <TableHeader>
           {columns.map(col => (
-            <TableColumn key={col.key} allowsSorting className="text-lg text-center" align="center">{col.label}</TableColumn>
+            <TableColumn key={col.key} allowsSorting className="text-lg text-left" align="start">{col.label}</TableColumn>
           ))}
         </TableHeader>
         <TableBody
@@ -238,13 +240,13 @@ export default function SuppliersTable() {
           ) : "No suppliers found."}
         >
           {(row: typeof suppliers[0]) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} onClick={() => navigate(`/edit-supplier/${row.id}`, { state: { existSupplier: row } })} style={{ cursor: 'pointer' }}>
               {(columnKey) => {
                 let value = getKeyValue(row, columnKey);
                 if (columnKey === 'lastTransaction' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
-                return <TableCell className="text-center">{value ?? '-'}</TableCell>;
+                return <TableCell className="text-left">{value ?? '-'}</TableCell>;
               }}
             </TableRow>
           )}

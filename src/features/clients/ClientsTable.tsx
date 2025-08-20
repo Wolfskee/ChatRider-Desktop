@@ -18,6 +18,7 @@ import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import fetcher from '@/lib/apiFetcher';
+import { useNavigate } from 'react-router-dom';
 
 const columns = [
   { key: 'name', label: 'Name' },
@@ -41,6 +42,7 @@ export default function ClientsTable() {
   const [selectedDate, setSelectedDate] = useState<any>(null);
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setLoading(true);
@@ -257,7 +259,7 @@ export default function ClientsTable() {
           ) : "No clients found."}
         >
           {(row: typeof clients[0]) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} onClick={() => navigate(`/edit-client/${row.id}`, { state: { existClient: row } })} style={{ cursor: 'pointer' }}>
               {(columnKey) => {
                 let value = getKeyValue(row, columnKey);
                 if (columnKey === 'lastTransaction' && value) {
