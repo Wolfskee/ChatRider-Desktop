@@ -10,22 +10,22 @@ import {
   Select,
   SelectItem,
   Input,
+  Chip,
 } from '@heroui/react';
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
-import EntityEditPage from '../sharedComponents/EntityEditPage';
 import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import fetcher from '@/lib/apiFetcher';
-import EditPageTemplate from '../sharedComponents/EditPageTemplate';
+import { useNavigate } from 'react-router-dom';
 
 const columns = [
   { key: 'name', label: 'Name' },
   { key: 'email', label: 'Email' },
   { key: 'phone', label: 'Phone' },
-  { key: 'tag', label: 'Tag' },
+  { key: 'tags', label: 'Tags' },
   { key: 'lastTransaction', label: 'Last Transaction' },
   { key: 'transactionCount', label: 'Transaction Count' },
 ];
@@ -43,6 +43,7 @@ export default function ClientsTable() {
   const [selectedDate, setSelectedDate] = useState<any>(null);
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setLoading(true);
@@ -56,10 +57,9 @@ export default function ClientsTable() {
           name: c.client_name,
           email: c.email,
           phone: c.contact_number,
-          tag: Array.isArray(c.tags) ? c.tags[0] : c.tags, // 只取第一个tag
-          lastTransaction: c.updated_at || '', // 如果有
-          transactionCount: c.transactionCount || '', // 如果有
-          // 你可以根据需要添加更多字段
+          tags: c.tags, // 改为 tags，不要覆盖
+          lastTransaction: c.updated_at || '',
+          transactionCount: c.transactionCount || '',
         }));
         setClients(mappedClients);
         setLoading(false);
@@ -67,7 +67,13 @@ export default function ClientsTable() {
     .catch(() => setLoading(false));
   }, []);
 
-  const availableTags = useMemo(() => Array.from(new Set(clients.map((c) => c.tag))), [clients]);
+  const availableTags = useMemo(() => {
+    const tags = clients
+      .map((c) => c.tags)
+      .flat()
+      .filter(tag => typeof tag === 'string' && tag.trim() !== '');
+    return Array.from(new Set(tags));
+  }, [clients]);
 
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
@@ -75,7 +81,12 @@ export default function ClientsTable() {
         !filterValue ||
         c.name.toLowerCase().includes(filterValue.toLowerCase()) ||
         c.email.toLowerCase().includes(filterValue.toLowerCase());
-      const matchesTag = tagFilter === 'all' || c.tag === tagFilter;
+      
+      const matchesTag = tagFilter === 'all' || 
+        (Array.isArray(c.tags) && c.tags.some((tag: any) => 
+          typeof tag === 'string' && tag === tagFilter
+        ));
+      
       let matchesDate = true;
       if (selectedRange && selectedRange.start && selectedRange.end) {
         try {
@@ -155,7 +166,7 @@ export default function ClientsTable() {
         />
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddEntityButton entityType="client" EditPageComponent={EditPageTemplate} />
+          <AddEntityButton entityType="client" pageUrl="/add-client" />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -209,10 +220,11 @@ export default function ClientsTable() {
   return (
     <div className="w-full h-full">
       <Table
+        isHeaderSticky
         aria-label="Clients Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
-        classNames={{ wrapper: 'max-h-[calc(100vh-370px)] h-full' }}
+        classNames={{ wrapper: 'h-[calc(100vh-370px)]' }}
         topContent={topContent}
         topContentPlacement="outside"
         selectedKeys={selectedKeys}
@@ -246,7 +258,7 @@ export default function ClientsTable() {
       >
         <TableHeader>
           {columns.map(col => (
-            <TableColumn key={col.key} allowsSorting className="text-lg text-center" align="center">{col.label}</TableColumn>
+            <TableColumn key={col.key} allowsSorting className="text-lg text-left" align="start">{col.label}</TableColumn>
           ))}
         </TableHeader>
         <TableBody
@@ -258,13 +270,30 @@ export default function ClientsTable() {
           ) : "No clients found."}
         >
           {(row: typeof clients[0]) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} onClick={() => navigate(`/edit-client/${row.id}`, { state: { existClient: row } })} style={{ cursor: 'pointer' }}>
               {(columnKey) => {
                 let value = getKeyValue(row, columnKey);
                 if (columnKey === 'lastTransaction' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
-                return <TableCell className="text-center">{value ?? '-'}</TableCell>;
+                if (columnKey === 'tags') {
+                  return (
+                    <TableCell key={columnKey} className="text-left">
+                      {Array.isArray(row.tags) && row.tags.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {row.tags.map((tag: string, index: number) => (
+                            <Chip key={index} size="sm" variant="flat" color="primary">
+                              {tag}
+                            </Chip>
+                          ))}
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </TableCell>
+                  );
+                }
+                return <TableCell key={columnKey} className="text-left">{value ?? '-'}</TableCell>;
               }}
             </TableRow>
           )}

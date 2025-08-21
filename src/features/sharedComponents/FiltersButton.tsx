@@ -30,12 +30,14 @@ const FiltersButton: React.FC<FiltersButtonProps> = ({
       }}
       className="min-w-[120px] max-w-[180px] flex-3"
     >
-      <>
-        <SelectItem key="all">All</SelectItem>
+      <React.Fragment>
+        <SelectItem key="all" textValue="All">All</SelectItem>
         {availableTags.map(tag => (
-          <SelectItem key={tag}>{tag}</SelectItem>
+          <SelectItem key={tag} textValue={String(tag).replace(/<[^>]*>/g, '')}>
+            {tag}
+          </SelectItem>
         ))}
-      </>
+      </React.Fragment>
     </Select>
   );
 };

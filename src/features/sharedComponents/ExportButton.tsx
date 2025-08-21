@@ -28,20 +28,47 @@ export default function ExportButton({ selectedKeys, data, columns }: ExportButt
     } else {
       exportData = data.filter(row => (selectedKeys as Set<string>).has(row.id));
     }
+    
     const exportRows = exportData.map(row => {
       const obj: any = {};
       columns.forEach(col => {
-        obj[col.label] = row[col.key];
+        let value = row[col.key];
+        
+        // 特殊处理 tags 字段，确保是纯文本
+        if (col.key === 'tags') {
+          if (Array.isArray(value)) {
+            value = value.map((tag: any) => {
+              // 如果 tag 是对象或组件，提取文本内容
+              if (typeof tag === 'object' && tag !== null) {
+                // 尝试提取文本内容
+                if (tag.props && tag.props.children) {
+                  return String(tag.props.children);
+                }
+                return String(tag);
+              }
+              return String(tag);
+            }).join(', ');
+          } else {
+            value = String(value || '');
+          }
+        } else {
+          // 其他字段也确保是纯文本
+          value = String(value || '');
+        }
+        
+        obj[col.label] = value;
       });
       return obj;
     });
+    
     const ws = XLSX.utils.json_to_sheet(exportRows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Clients');
+    XLSX.utils.book_append_sheet(wb, ws, 'Data');
+    
     if (exportType === 'csv') {
-      XLSX.writeFile(wb, 'clients_export.csv', { bookType: 'csv' });
+      XLSX.writeFile(wb, 'data_export.csv', { bookType: 'csv' });
     } else {
-      XLSX.writeFile(wb, 'clients_export.xlsx', { bookType: 'xlsx' });
+      XLSX.writeFile(wb, 'data_export.xlsx', { bookType: 'xlsx' });
     }
     setShowFormatDialog(false);
   };

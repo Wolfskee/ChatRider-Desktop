@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Input,
   Button,
@@ -9,6 +9,8 @@ import {
   Tabs,
   Tab,
 } from '@heroui/react';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import fetcher from '@/lib/apiFetcher';
 
 export interface ClientData {
   avatar?: string;
@@ -52,14 +54,52 @@ export default function EditPageTemplate({
   onCancel,
 }: {
   initialClient?: ClientData;
-  onSave?: (client: ClientData) => void;
+  onSave?: (data: ClientData) => void;
   onCancel?: () => void;
 }) {
-  const [client, setClient] = useState<ClientData>(initialClient || defaultClient);
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const location = useLocation();
+  const [data, setData] = useState<ClientData>(initialClient || defaultClient);
   const [newTag, setNewTag] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isEditable, setIsEditable] = useState(true);
   const [tabKey, setTabKey] = useState('contacts');
+
+  // 自动根据 id 和路径 fetch 数据
+  useEffect(() => {
+    if (!id) return;
+    let apiUrl = '';
+    if (location.pathname.startsWith('/edit-client')) {
+      apiUrl = `/api/clients/${id}`;
+    } else if (location.pathname.startsWith('/edit-supplier')) {
+      apiUrl = `/api/supplier/${id}`;
+    }
+    if (apiUrl) {
+      fetcher(apiUrl)
+        .then(resData => {
+          setData(prev => ({
+            ...prev,
+            userType: resData.user_type ?? prev.userType,
+            name: resData.client_name ?? resData.name ?? prev.name,
+            phone: resData.contact_number ?? prev.phone,
+            street: resData.address_street ?? prev.street,
+            city: resData.address_city ?? prev.city,
+            province: resData.address_province ?? prev.province,
+            zip: resData.address_postalcode ?? prev.zip,
+            country: resData.address_country ?? prev.country,
+            email: resData.email ?? prev.email,
+            website: resData.website ?? prev.website,
+            tags: resData.tags ?? prev.tags,
+            lastContactDate: resData.updated_at || prev.lastContactDate,
+            creationDate: resData.created_at || prev.creationDate,
+          }));
+        })
+        .catch(err => {
+          console.error('Fetch error:', err);
+        });
+    }
+  }, [id, location.pathname]);
 
   // 头像上传
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,7 +108,7 @@ export default function EditPageTemplate({
       setAvatarFile(file);
       const reader = new FileReader();
       reader.onload = (ev) => {
-        setClient((c) => ({ ...c, avatar: ev.target?.result as string }));
+        setData((c) => ({ ...c, avatar: ev.target?.result as string }));
       };
       reader.readAsDataURL(file);
     }
@@ -76,59 +116,136 @@ export default function EditPageTemplate({
 
   // 字段变更
   const handleChange = (key: keyof ClientData, value: any) => {
-    setClient((c) => ({ ...c, [key]: value }));
+    setData((c) => ({ ...c, [key]: value }));
   };
 
   // 标签添加
   const handleAddTag = () => {
-    if (newTag && !client.tags.includes(newTag)) {
-      setClient((c) => ({ ...c, tags: [...c.tags, newTag] }));
+    if (newTag && !data.tags.includes(newTag)) {
+      setData((c) => ({ ...c, tags: [...c.tags, newTag] }));
       setNewTag('');
     }
   };
 
   // 标签删除
   const handleRemoveTag = (tag: string) => {
-    setClient((c) => ({ ...c, tags: c.tags.filter((t) => t !== tag) }));
+    setData((c) => ({ ...c, tags: c.tags.filter((t) => t !== tag) }));
   };
 
   // 保存
   const handleSave = async () => {
-        // 映射前端字段为后端字段
-    const payload = {
-      user_type: client.userType,
-      client_name: client.name,
-      contact_number: client.phone,
-      email: client.email,
-      address_street: client.street,
-      address_city: client.city,
-      address_province: client.province,
-      address_postalcode: client.zip,
-      address_country: client.country,
-      website: client.website,
-      tags: client.tags,
-      // 你可以根据需要添加其他字段，比如 tax_id, times, notes
-    };
+    // 验证电话是否为空
+    if (!data.phone || data.phone.trim() === '') {
+      alert('Phone cannot be empty!');
+      return;
+    }
 
-    const clientJson = JSON.stringify(payload, null, 2);
-    console.log('保存的客户信息:', clientJson);
+    // 验证必填字段
+    if (!data.userType || data.userType.trim() === '') {
+      alert('Supplier type cannot be empty!');
+      return;
+    }
+
+    if (!data.name || data.name.trim() === '') {
+      alert('Name cannot be empty!');
+      return;
+    }
+
+    // 根据当前路径判断是 client 还是 supplier
+    let apiUrl = '';
+    let payload = {};
+    
+    if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+      // 检查电话是否已存在（新增时）
+      if (!id) {
+        try {
+          const existingClients = await fetcher('/api/clients');
+          const hasDuplicatePhone = existingClients.some((c: any) => 
+            c.contact_number === data.phone
+          );
+          if (hasDuplicatePhone) {
+            alert('The user accociated with this phone number already exists');
+            return;
+          }
+        } catch (err) {
+          console.error('check phone number duplicate failed:', err);
+        }
+      }
+      
+      apiUrl = 'http://localhost:8000/api/clients';
+      payload = {
+        user_type: data.userType,
+        client_name: data.name,
+        contact_number: data.phone,
+        email: data.email,
+        address_street: data.street,
+        address_city: data.city,
+        address_province: data.province,
+        address_postalcode: data.zip,
+        address_country: data.country,
+        website: data.website,
+        tags: data.tags,
+      };
+    } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
+      // 检查电话是否已存在（新增时）
+      if (!id) {
+        try {
+          const existingSuppliers = await fetcher('/api/supplier');
+          const hasDuplicatePhone = existingSuppliers.some((s: any) => 
+            s.contact_number === data.phone
+          );
+          if (hasDuplicatePhone) {
+            alert('The user accociated with this phone number already exists');
+            return;
+          }
+        } catch (err) {
+          console.error('check phone number duplicate failed:', err);
+        }
+      }
+      
+      apiUrl = 'http://localhost:8000/api/supplier';
+      payload = {
+        supplier_type: data.userType === 'company' ? 'Company' : 'Person',
+        name: data.name,
+        contact_number: data.phone,
+        email: data.email,
+        address_street: data.street,
+        address_city: data.city,
+        address_province: data.province,
+        address_postalcode: data.zip,
+        address_country: data.country,
+        website: data.website,
+        tags: data.tags,
+        payment_methods: [], // 添加后端期望的字段
+      };
+    }
+
+    // 调试日志
+    console.log('data.userType:', data.userType);
+    console.log('data.name:', data.name);
+    console.log('Final payload:', payload);
+
+    const jsonData = JSON.stringify(payload, null, 2);
+    console.log('save information:', jsonData);
 
     // 发送到后端
     try {
-      const res = await fetch('http://localhost:8000/api/clients', {
-        method: 'POST',
+      const res = await fetch(`${apiUrl}${id ? `/${id}` : ''}`, {
+        method: id ? 'PUT' : 'POST', // 编辑用 PUT，新增用 POST
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: jsonData,
       });
       if (!res.ok) {
-        throw new Error('Failed to save client');
+        throw new Error('Failed to save');
       }
-      console.log('已发送到后端');
+      console.log('send to backend successfully');
+      
+      // 保存成功后返回上一页
+      navigate(-1);
     } catch (err) {
-      console.error('发送到后端失败:', err);
+      console.error('send to backend failed:', err);
+      alert('save failed, please try again');
     }
-
-    onSave?.(client);
   };
 
   // 第一行：头像+右侧
@@ -150,7 +267,7 @@ export default function EditPageTemplate({
             title="Click to change photo"
           >
             <img
-              src={client.avatar || defaultAvatar}
+              src={data.avatar || defaultAvatar}
               alt="avatar"
               className="w-full h-full object-cover rounded-lg"
             />
@@ -182,7 +299,7 @@ export default function EditPageTemplate({
           {/* 下层：radio group */}
           <RadioGroup
             orientation="horizontal"
-            value={client.userType}
+            value={data.userType}
             onValueChange={v => handleChange('userType', v as 'company' | 'person')}
             isDisabled={!isEditable}
             className="mt-2"
@@ -197,42 +314,42 @@ export default function EditPageTemplate({
       <div className="flex flex-row gap-6">
         <Input
           label="Name"
-          value={client.name}
+          value={data.name}
           onValueChange={v => handleChange('name', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
         />
         <Input
           label="Email"
-          value={client.email}
+          value={data.email}
           onValueChange={v => handleChange('email', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
         />
         <Input
           label="Last Contact Date"
-          value={client.lastContactDate || ''}
+          value={data.lastContactDate || ''}
           onValueChange={v => handleChange('lastContactDate', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
         />
         <Input
           label="Creation Date"
-          value={client.creationDate || ''}
+          value={data.creationDate || ''}
           onValueChange={v => handleChange('creationDate', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
         />
         <Input
           label="Contact Number"
-          value={client.phone}
+          value={data.phone}
           onValueChange={v => handleChange('phone', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
         />
         <Input
           label="Website"
-          value={client.website}
+          value={data.website}
           onValueChange={v => handleChange('website', v)}
           isReadOnly={!isEditable}
           className="max-w-xs"
@@ -245,31 +362,31 @@ export default function EditPageTemplate({
         <div className="flex flex-col gap-2 flex-1 max-w-md">
           <Input
             label="Street"
-            value={client.street}
+            value={data.street}
             onValueChange={v => handleChange('street', v)}
             isReadOnly={!isEditable}
           />
           <Input
             label="City"
-            value={client.city}
+            value={data.city}
             onValueChange={v => handleChange('city', v)}
             isReadOnly={!isEditable}
           />
           <Input
             label="Province"
-            value={client.province}
+            value={data.province}
             onValueChange={v => handleChange('province', v)}
             isReadOnly={!isEditable}
           />
           <Input
             label="ZIP / Postal Code"
-            value={client.zip}
+            value={data.zip}
             onValueChange={v => handleChange('zip', v)}
             isReadOnly={!isEditable}
           />
           <Input
             label="Country"
-            value={client.country}
+            value={data.country}
             onValueChange={v => handleChange('country', v)}
             isReadOnly={!isEditable}
           />
@@ -277,7 +394,7 @@ export default function EditPageTemplate({
         {/* tag 区域 */}
         <div className="flex flex-col gap-2 min-w-[200px]">
           <div className="flex flex-row gap-2 flex-wrap">
-            {client.tags.map(tag => (
+            {data.tags.map(tag => (
               <Chip
                 key={tag}
                 variant="flat"
@@ -324,7 +441,17 @@ export default function EditPageTemplate({
       {/* 第五行：两个按钮 */}
       <div className="flex flex-row gap-4 justify-center mt-2">
         <Button color="primary" onPress={handleSave}>Save</Button>
-        <Button color="default" onPress={onCancel}>Cancel</Button>
+        <Button color="default" onPress={() => {
+          if (location.pathname.startsWith('/edit-client')) {
+            navigate('/clients');
+          } else if (location.pathname.startsWith('/edit-supplier')) {
+            navigate('/suppliers');
+          } else {
+            navigate(-1);
+          }
+        }}>
+          Cancel
+        </Button>
       </div>
 
       {/* footer 最底部 */}

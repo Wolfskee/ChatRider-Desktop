@@ -1,49 +1,20 @@
-import React, { useCallback, useState } from "react";
-import {
-    Button,
-    Modal,
-    ModalBody,
-    ModalContent,
-    ModalFooter,
-    ModalHeader,
-    useDisclosure
-} from "@heroui/react";
-import { PlusIcon } from "lucide-react";
+import { Button } from "@heroui/react";
+import { useNavigate } from "react-router-dom";
 
 interface AddEntityButtonProps {
   entityType: string;
-  EditPageComponent: React.ComponentType<any>;
-  buttonText?: string;
-  modalTitle?: string;
+  pageUrl: string;
+  // 其它props可以根据需要添加
 }
 
-export default function AddEntityButton({ entityType, EditPageComponent, buttonText, modalTitle }: AddEntityButtonProps) {
-    const { isOpen, onOpen, onClose } = useDisclosure();
-    const [modalKey, setModalKey] = useState(0); // 用于重置表单
-
-    const handleAdd = useCallback(() => {
-        setModalKey(k => k + 1); // 每次打开都重置
-        onOpen();
-    }, [onOpen]);
-
-    return (
-        <>
-            <Button
-                onPress={handleAdd}
-                color="primary"
-                endContent={<PlusIcon />}
-                className="flex-2"
-            >
-                {buttonText || `Add ${entityType}`}
-            </Button>
-            <Modal isOpen={isOpen} onOpenChange={onClose} size="5xl" className="min-w-[900px]">
-                <ModalContent>
-                    <ModalHeader>{modalTitle || `Add New ${entityType.charAt(0).toUpperCase() + entityType.slice(1)}`}</ModalHeader>
-                    <ModalBody>
-                        <EditPageComponent key={modalKey} onSave={onClose} onCancel={onClose} />
-                    </ModalBody>
-                </ModalContent>
-            </Modal>
-        </>
-    );
+export default function AddEntityButton({ entityType, pageUrl }: AddEntityButtonProps) {
+  const navigate = useNavigate();
+  const handleAdd = () => {
+    navigate(pageUrl);
+  };
+  return (
+    <Button color="primary" onPress={handleAdd} className="flex-2">
+      Add {entityType.charAt(0).toUpperCase() + entityType.slice(1)}
+    </Button>
+  );
 }

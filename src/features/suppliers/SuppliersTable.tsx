@@ -14,16 +14,18 @@ import {
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
-import EntityEditPage from '../sharedComponents/EntityEditPage';
 import ExportButton from '../sharedComponents/ExportButton';
 import { today, parseDate, isSameDay } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
+import fetcher from '@/lib/apiFetcher';
+import { useNavigate } from 'react-router-dom';
+import { Chip } from '@heroui/react';
 
 const columns = [
   { key: 'name', label: 'Name' },
   { key: 'email', label: 'Email' },
   { key: 'phone', label: 'Phone' },
-  { key: 'tag', label: 'Tag' },
+  { key: 'tags', label: 'Tags' },
   { key: 'lastTransaction', label: 'Last Transaction' },
   { key: 'transactionCount', label: 'Transaction Count' },
 ];
@@ -41,35 +43,57 @@ export default function SuppliersTable() {
   const [selectedDate, setSelectedDate] = useState<any>(null);
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setLoading(true);
-    setTimeout(() => {
-      setSuppliers([
-        { id: '1', name: 'Supplier A', email: 'a@supplier.com', phone: '123-456-7890', tag: 'VIP', lastTransaction: '2025-08-01T10:00:00Z', transactionCount: 5 },
-        { id: '2', name: 'Supplier B', email: 'b@supplier.com', phone: '234-567-8901', tag: 'Regular', lastTransaction: '2025-08-05T14:30:00Z', transactionCount: 3 },
-        { id: '3', name: 'Supplier C', email: 'c@supplier.com', phone: '345-678-9012', tag: 'VIP', lastTransaction: '2025-08-08T09:15:00Z', transactionCount: 8 },
-        { id: '4', name: 'Supplier D', email: 'd@supplier.com', phone: '456-789-0123', tag: 'Regular', lastTransaction: '2025-08-10T11:45:00Z', transactionCount: 2 },
-      ]);
-      setLoading(false);
-    }, 600);
+    fetcher('/api/supplier')
+      .then((data) => {
+        // 兼容后端返回的数组结构
+        const rawSuppliers = Array.isArray(data[0]) ? data[0] : data;
+        // 字段映射
+        const mappedSuppliers = rawSuppliers.map((s: any) => ({
+          id: s.id,
+          name: s.supplier_name || s.name,
+          email: s.email,
+          phone: s.contact_number,
+          tags: s.tags, // 改为 tags，不要覆盖
+          lastTransaction: s.updated_at || '',
+          transactionCount: s.transactionCount || '',
+        }));
+        setSuppliers(mappedSuppliers);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
-  const availableTags = useMemo(() => Array.from(new Set(suppliers.map((c) => c.tag))), [suppliers]);
+  const availableTags = useMemo(() => {
+    const tags = suppliers
+      .map((s) => s.tags)
+      .flat()
+      .filter(tag => typeof tag === 'string' && tag.trim() !== '');
+    return Array.from(new Set(tags));
+  }, [suppliers]);
 
   const filteredSuppliers = useMemo(() => {
-    return suppliers.filter((c) => {
+    return suppliers.filter((s) => {
       const matchesSearch =
         !filterValue ||
-        c.name.toLowerCase().includes(filterValue.toLowerCase()) ||
-        c.email.toLowerCase().includes(filterValue.toLowerCase());
-      const matchesTag = tagFilter === 'all' || c.tag === tagFilter;
+        s.name.toLowerCase().includes(filterValue.toLowerCase()) ||
+        s.email.toLowerCase().includes(filterValue.toLowerCase());
+      
+      const matchesTag = tagFilter === 'all' || 
+        (Array.isArray(s.tags) && s.tags.some((tag: any) => 
+          typeof tag === 'string' && tag === tagFilter
+        ));
+      
       let matchesDate = true;
       if (selectedRange && selectedRange.start && selectedRange.end) {
         try {
-          const supplierDate = parseDate(c.lastTransaction.slice(0, 10));
+          const supplierDate = parseDate(s.lastTransaction.slice(0, 10));
           const start = selectedRange.start;
           const end = selectedRange.end;
+          // 判断supplierDate是否在区间内（含端点）
           matchesDate = (start.compare(supplierDate) <= 0) && (end.compare(supplierDate) >= 0);
         } catch {
           matchesDate = true;
@@ -86,6 +110,7 @@ export default function SuppliersTable() {
       const col = column as keyof typeof a;
       let first = a[col];
       let second = b[col];
+      // 日期字段
       if (col === 'lastTransaction') {
         const aDate = new Date(first as string);
         const bDate = new Date(second as string);
@@ -93,6 +118,7 @@ export default function SuppliersTable() {
         if (aDate > bDate) return direction === 'descending' ? -1 : 1;
         return 0;
       }
+      // 电话字段
       if (col === 'phone') {
         const aNum = String(first).replace(/\D/g, '').slice(0, 6);
         const bNum = String(second).replace(/\D/g, '').slice(0, 6);
@@ -100,6 +126,7 @@ export default function SuppliersTable() {
         if (aNum > bNum) return direction === 'descending' ? -1 : 1;
         return 0;
       }
+      // 其他字符串
       if (typeof first === 'string' && typeof second === 'string') {
         const aStr = first.toLowerCase();
         const bStr = second.toLowerCase();
@@ -107,6 +134,7 @@ export default function SuppliersTable() {
         if (aStr > bStr) return direction === 'descending' ? -1 : 1;
         return 0;
       }
+      // 数字
       if (typeof first === 'number' && typeof second === 'number') {
         if (first < second) return direction === 'descending' ? 1 : -1;
         if (first > second) return direction === 'descending' ? -1 : 1;
@@ -125,6 +153,7 @@ export default function SuppliersTable() {
 
   const topContent = (
     <div className="flex flex-col gap-3">
+      {/* 搜索框和右侧按钮组同一行 */}
       <div className="flex justify-between gap-3 items-end">
         <Input
           variant="bordered"
@@ -136,8 +165,8 @@ export default function SuppliersTable() {
           onValueChange={setFilterValue}
         />
         <div className="flex gap-3">
-          <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
-          <AddEntityButton entityType="supplier" EditPageComponent={EntityEditPage} />
+          <CalendarButton value={selectedRange} onChange={selectedRange} onClear={() => setSelectedRange(null)} />
+          <AddEntityButton entityType="supplier" pageUrl="/add-supplier" />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -187,13 +216,15 @@ export default function SuppliersTable() {
     </div>
   );
 
+  type Supplier = typeof suppliers[0];
   return (
     <div className="w-full h-full">
       <Table
+        isHeaderSticky
         aria-label="Suppliers Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
-        classNames={{ wrapper: 'max-h-[calc(100vh-370px)] h-full' }}
+        classNames={{ wrapper: 'h-[calc(100vh-370px)]' }}
         topContent={topContent}
         topContentPlacement="outside"
         selectedKeys={selectedKeys}
@@ -207,6 +238,7 @@ export default function SuppliersTable() {
         }}
         sortDescriptor={sortDescriptor || undefined}
         onSortChange={desc => {
+          // 三态排序：降序->升序->无排序
           if (!desc || !desc.column) {
             setSortDescriptor(null);
           } else if (
@@ -226,7 +258,7 @@ export default function SuppliersTable() {
       >
         <TableHeader>
           {columns.map(col => (
-            <TableColumn key={col.key} allowsSorting className="text-lg text-center" align="center">{col.label}</TableColumn>
+            <TableColumn key={col.key} allowsSorting className="text-lg text-left" align="start">{col.label}</TableColumn>
           ))}
         </TableHeader>
         <TableBody
@@ -238,13 +270,30 @@ export default function SuppliersTable() {
           ) : "No suppliers found."}
         >
           {(row: typeof suppliers[0]) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} onClick={() => navigate(`/edit-supplier/${row.id}`, { state: { existSupplier: row } })} style={{ cursor: 'pointer' }}>
               {(columnKey) => {
                 let value = getKeyValue(row, columnKey);
                 if (columnKey === 'lastTransaction' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
-                return <TableCell className="text-center">{value ?? '-'}</TableCell>;
+                if (columnKey === 'tags') {
+                  return (
+                    <TableCell className="text-left">
+                      {Array.isArray(row.tags) && row.tags.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {row.tags.map((tag: string, index: number) => (
+                            <Chip key={index} size="sm" variant="flat" color="primary">
+                              {tag}
+                            </Chip>
+                          ))}
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </TableCell>
+                  );
+                }
+                return <TableCell className="text-left">{value ?? '-'}</TableCell>;
               }}
             </TableRow>
           )}
