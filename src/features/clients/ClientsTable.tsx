@@ -67,7 +67,13 @@ export default function ClientsTable() {
     .catch(() => setLoading(false));
   }, []);
 
-  const availableTags = useMemo(() => Array.from(new Set(clients.map((c) => c.tag))), [clients]);
+  const availableTags = useMemo(() => {
+    const tags = clients
+      .map((c) => c.tags)
+      .flat()
+      .filter(tag => typeof tag === 'string' && tag.trim() !== '');
+    return Array.from(new Set(tags));
+  }, [clients]);
 
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
@@ -75,7 +81,12 @@ export default function ClientsTable() {
         !filterValue ||
         c.name.toLowerCase().includes(filterValue.toLowerCase()) ||
         c.email.toLowerCase().includes(filterValue.toLowerCase());
-      const matchesTag = tagFilter === 'all' || c.tag === tagFilter;
+      
+      const matchesTag = tagFilter === 'all' || 
+        (Array.isArray(c.tags) && c.tags.some((tag: any) => 
+          typeof tag === 'string' && tag === tagFilter
+        ));
+      
       let matchesDate = true;
       if (selectedRange && selectedRange.start && selectedRange.end) {
         try {

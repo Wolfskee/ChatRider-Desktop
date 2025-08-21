@@ -67,7 +67,13 @@ export default function SuppliersTable() {
       .catch(() => setLoading(false));
   }, []);
 
-  const availableTags = useMemo(() => Array.from(new Set(suppliers.map((s) => s.tag))), [suppliers]);
+  const availableTags = useMemo(() => {
+    const tags = suppliers
+      .map((s) => s.tags)
+      .flat()
+      .filter(tag => typeof tag === 'string' && tag.trim() !== '');
+    return Array.from(new Set(tags));
+  }, [suppliers]);
 
   const filteredSuppliers = useMemo(() => {
     return suppliers.filter((s) => {
@@ -75,7 +81,12 @@ export default function SuppliersTable() {
         !filterValue ||
         s.name.toLowerCase().includes(filterValue.toLowerCase()) ||
         s.email.toLowerCase().includes(filterValue.toLowerCase());
-      const matchesTag = tagFilter === 'all' || s.tag === tagFilter;
+      
+      const matchesTag = tagFilter === 'all' || 
+        (Array.isArray(s.tags) && s.tags.some((tag: any) => 
+          typeof tag === 'string' && tag === tagFilter
+        ));
+      
       let matchesDate = true;
       if (selectedRange && selectedRange.start && selectedRange.end) {
         try {
