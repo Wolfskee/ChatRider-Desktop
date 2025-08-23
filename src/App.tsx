@@ -11,6 +11,8 @@ import OrdersPage from './pages/OrdersPage.tsx';
 import DialogsPage from './pages/DialogsPage.tsx';
 import DocumentationPage from './pages/DocumentationPage.tsx';
 import EditPageTemplate from './pages/EditPageTemplate';
+import OrdersDetails from './pages/OrdersDetails';
+import InventoryDetails from './pages/InventoryDetails';
 
 export default function App() {
   return (
@@ -31,6 +33,8 @@ export default function App() {
               <Route path="add-supplier" element={<EditPageTemplate />} />
               <Route path="edit-client/:id" element={<EditPageTemplate />} />
               <Route path="edit-supplier/:id" element={<EditPageTemplate />} />
+              <Route path="orders-details" element={<OrdersDetails />} />
+              <Route path="inventory-details" element={<InventoryDetails />} />
             </Route>
           </Routes>
         </Provider>

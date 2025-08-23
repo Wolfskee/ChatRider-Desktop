@@ -1,8 +1,10 @@
-export default function InventoryPage() {
+import ShowUp from '@/components/animation/ShowUp';
+import InventoryTable from '@/features/inventory/InventoryTable';
 
-    return (
-        <div className="w-full h-full justify-center items-center flex">
-            Inventory page
-        </div>
-    )
+export default function InventoryPage() {
+  return (
+    <ShowUp>
+      <InventoryTable />
+    </ShowUp>
+  );
 }
