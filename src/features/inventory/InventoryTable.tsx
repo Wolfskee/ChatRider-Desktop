@@ -185,7 +185,7 @@ export default function InventoryTable() {
   );
 
   return (
-    <div className="w-full h-full items-center flex">
+    <div className="w-full h-full flex">
       <Table
         aria-label="Inventory Table"
         bottomContent={bottomContent}

@@ -181,7 +181,7 @@ export default function OrdersTable() {
   );
 
   return (
-    <div className="w-full h-full items-center flex">
+    <div className="w-full h-full flex">
       <Table
         aria-label="Orders Table"
         bottomContent={bottomContent}
