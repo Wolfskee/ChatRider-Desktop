@@ -11,8 +11,8 @@ import OrdersPage from './pages/OrdersPage.tsx';
 import DialogsPage from './pages/DialogsPage.tsx';
 import DocumentationPage from './pages/DocumentationPage.tsx';
 import EditPageTemplate from './pages/EditPageTemplate';
-import OrdersDetails from './pages/OrdersDetails';
-import InventoryDetails from './pages/InventoryDetails';
+import OrdersDetails from './features/orders/OrdersDetails.tsx';
+import InventoryDetails from './features/inventory/InventoryDetails.tsx';
 
 export default function App() {
   return (
