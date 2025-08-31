@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableHeader,
@@ -15,9 +15,10 @@ import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
 import ExportButton from '../sharedComponents/ExportButton';
-import { today, parseDate, isSameDay } from "@internationalized/date";
+import { parseDate } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import fetcher from '@/lib/apiFetcher';
+import { mockOrdersService } from '@/services/mockDataService';
 import { useNavigate } from 'react-router-dom';
 
 const columns = [
@@ -46,13 +47,31 @@ export default function OrdersTable() {
 
   useEffect(() => {
     setLoading(true);
-    fetcher('/api/orders')
-      .then((data) => {
-        console.log('后端返回数据:', data);
+    
+    // 优先使用模拟数据，如果需要真实API，可以切换到 fetcher('/api/orders')
+    const loadOrders = async () => {
+      try {
+        // 使用模拟数据
+        const data = await mockOrdersService.getAllOrders();
+        console.log('模拟订单数据:', data);
         setOrders(data);
         setLoading(false);
-      })
-      .catch(() => setLoading(false));
+      } catch (error) {
+        console.error('加载订单数据失败:', error);
+        // 如果模拟数据失败，尝试使用真实API
+        try {
+          const realData = await fetcher('/api/orders');
+          console.log('后端返回数据:', realData);
+          setOrders(realData);
+        } catch (apiError) {
+          console.error('API调用失败:', apiError);
+          setOrders([]);
+        }
+        setLoading(false);
+      }
+    };
+
+    loadOrders();
   }, []);
 
   const availableTags = useMemo(() => Array.from(new Set(orders.map((c) => c.status))), [orders]);
