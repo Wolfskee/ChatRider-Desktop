@@ -10,10 +10,12 @@ import {
   Select,
   SelectItem,
   Input,
+  Chip,
 } from '@heroui/react';
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
+import DeleteButton from '../sharedComponents/DeleteButton';
 import ExportButton from '../sharedComponents/ExportButton';
 import { parseDate } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
@@ -43,6 +45,7 @@ export default function OrdersTable() {
   const [selectedKeys, setSelectedKeys] = useState<Set<string> | 'all'>(new Set());
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -135,6 +138,61 @@ export default function OrdersTable() {
 
   const pages = Math.ceil(filteredOrders.length / rowsPerPage) || 1;
 
+  // Handle delete selected orders
+  const handleDeleteSelected = async () => {
+    const selectedCount = selectedKeys === 'all' ? filteredOrders.length : selectedKeys.size;
+    
+    if (selectedCount === 0) {
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      selectedKeys === 'all' 
+        ? 'Are you sure you want to delete all orders?' 
+        : `Are you sure you want to delete ${selectedCount} selected order(s)?`
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      if (selectedKeys === 'all') {
+        // Delete all filtered orders
+        for (const order of filteredOrders) {
+          await mockOrdersService.deleteOrder(order.id);
+        }
+      } else {
+        // Delete selected orders
+        for (const orderId of selectedKeys) {
+          const order = orders.find(o => o.id.toString() === orderId);
+          if (order) {
+            await mockOrdersService.deleteOrder(order.id);
+          }
+        }
+      }
+
+      // Refresh orders data
+      const updatedData = await mockOrdersService.getAllOrders();
+      setOrders(updatedData);
+      
+      // Clear selection
+      setSelectedKeys(new Set());
+      
+      // Reset to first page if current page is empty
+      const remainingOrders = filteredOrders.length - selectedCount;
+      if (page > 1 && Math.ceil(remainingOrders / rowsPerPage) < page) {
+        setPage(1);
+      }
+    } catch (error) {
+      console.error('Failed to delete orders:', error);
+      alert('Failed to delete orders. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const topContent = (
     <div className="flex flex-col gap-3">
       <div className="flex justify-between gap-3 items-end">
@@ -150,6 +208,11 @@ export default function OrdersTable() {
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
           <AddEntityButton entityType="order" pageUrl="/orders-details" />
+          <DeleteButton 
+            selectedKeys={selectedKeys}
+            onDelete={handleDeleteSelected}
+            loading={deleting}
+          />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -202,6 +265,7 @@ export default function OrdersTable() {
   return (
     <div className="w-full h-full flex">
       <Table
+        isHeaderSticky
         aria-label="Orders Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
@@ -256,6 +320,38 @@ export default function OrdersTable() {
                 if (columnKey === 'date' && value) {
                   value = new Date(value as string).toLocaleDateString();
                 }
+                
+                // Special handling for status column to show colored chip
+                if (columnKey === 'status' && value) {
+                  // Debug: log the status value to see what we're getting
+                  console.log('Status value:', value, 'Type:', typeof value);
+                  
+                  const statusColor = 
+                    value === 'Completed' ? 'success' :
+                    value === 'Pending' ? 'warning' :
+                    value === 'Processing' ? 'secondary' :
+                    value === 'Cancelled' ? 'danger' :
+                    value === 'Shipped' ? 'primary' :
+                    value === 'completed' ? 'success' :
+                    value === 'pending' ? 'warning' :
+                    value === 'processing' ? 'secondary' :
+                    value === 'cancelled' ? 'danger' :
+                    'default';
+                  
+                  return (
+                    <TableCell className="text-center">
+                      <Chip 
+                        color={statusColor} 
+                        variant="flat" 
+                        size="sm"
+                        className="capitalize"
+                      >
+                        {value}
+                      </Chip>
+                    </TableCell>
+                  );
+                }
+                
                 return <TableCell className="text-center">{value ?? '-'}</TableCell>;
               }}
             </TableRow>

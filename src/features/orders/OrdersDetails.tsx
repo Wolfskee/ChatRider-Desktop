@@ -14,6 +14,8 @@ import {
   Chip,
   Input,
   Divider,
+  Select,
+  SelectItem,
 } from '@heroui/react';
 import { ArrowLeft, PrinterIcon, FileDown, Send, Plus, Trash2 } from 'lucide-react';
 import fetcher from '@/lib/apiFetcher';
@@ -60,50 +62,55 @@ interface OrderData {
   };
 }
 
-// 生成下一个OrderID的函数
+// Function to generate the next OrderID
 const generateNextOrderID = (orders: any[]): string => {
-  if (!orders || orders.length === 0) {
-    // 如果没有订单数据，返回默认的第一个ID
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}-001`;
-  }
-
-  // 查找最新的OrderID
-  const latestOrder = orders.reduce((latest, current) => {
-    if (!latest.orderID || current.orderID > latest.orderID) {
-      return current;
-    }
-    return latest;
-  }, orders[0]);
-
-  if (!latestOrder.orderID) {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}-001`;
-  }
-
-  // 解析最新的OrderID
-  const orderIDPattern = /^(\d{4}-\d{2}-\d{2})-(\d{3})$/;
-  const match = latestOrder.orderID.match(orderIDPattern);
-  
-  if (match) {
-    const datePart = match[1];
-    const numberPart = parseInt(match[2], 10);
-    const nextNumber = String(numberPart + 1).padStart(3, '0');
-    return `${datePart}-${nextNumber}`;
-  }
-
-  // 如果格式不匹配，生成新的
   const today = new Date();
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, '0');
   const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}-001`;
+  const datePart = `${year}-${month}-${day}`;
+  
+  // If no order data, return the default first ID
+  if (!orders || orders.length === 0) {
+    return `${datePart}-001`;
+  }
+
+  // Get all order IDs with the same date
+  const orderIDPattern = /^(\d{4}-\d{2}-\d{2})-(\d{3})$/;
+  const todayOrders = orders.filter(order => {
+    if (!order.orderID) return false;
+    const match = order.orderID.match(orderIDPattern);
+    return match && match[1] === datePart;
+  });
+
+  // If no orders for today, return 001
+  if (todayOrders.length === 0) {
+    return `${datePart}-001`;
+  }
+
+  // Find the maximum order number for today
+  let maxNumber = 0;
+  todayOrders.forEach(order => {
+    const match = order.orderID.match(orderIDPattern);
+    if (match) {
+      const number = parseInt(match[2], 10);
+      if (number > maxNumber) {
+        maxNumber = number;
+      }
+    }
+  });
+
+  // Generate the next unique order number
+  let nextNumber = maxNumber + 1;
+  let newOrderID = `${datePart}-${String(nextNumber).padStart(3, '0')}`;
+  
+  // Check uniqueness, if exists continue +1 until finding unique one
+  while (orders.some(order => order.orderID === newOrderID)) {
+    nextNumber++;
+    newOrderID = `${datePart}-${String(nextNumber).padStart(3, '0')}`;
+  }
+
+  return newOrderID;
 };
 
 export default function OrdersDetails() {
@@ -113,15 +120,17 @@ export default function OrdersDetails() {
   const isNewOrder = !existOrder;
   
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
 
-  // 初始化订单数据
+  // Initialize order data
   const [orderData, setOrderData] = useState<OrderData>({
     orderID: "",
     orderDate: new Date().toISOString().split('T')[0],
     storeName: "",
     clientName: "",
     dueDate: "",
-    status: "Pending",
+    status: "pending",
     tags: [],
     clientInfo: {
       companyName: "",
@@ -136,7 +145,7 @@ export default function OrdersDetails() {
       quantity: 1,
       unitPrice: 0,
       discount: 0,
-      tax: "",
+      tax: "GST 5%",
       amount: 0
     }] : [],
     subtotal: 0,
@@ -144,7 +153,7 @@ export default function OrdersDetails() {
     shipping: 0,
     total: 0,
     payment: {
-      status: "Pending",
+      status: "pending",
       method: ""
     },
     shippingDetails: {
@@ -158,47 +167,64 @@ export default function OrdersDetails() {
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = 10;
 
-  // 获取所有订单数据以生成OrderID
+  // Get all order data to generate OrderID
   useEffect(() => {
     if (isNewOrder) {
       const loadOrdersForID = async () => {
         try {
-          // 优先使用模拟数据
+          // Prioritize using mock data
           const data = await mockOrdersService.getAllOrders();
           const nextOrderID = generateNextOrderID(data);
-          setOrderData(prev => ({ ...prev, orderID: nextOrderID }));
+          // Extract date part from OrderID
+          const dateFromOrderID = nextOrderID.split('-').slice(0, 3).join('-');
+          setOrderData(prev => ({ 
+            ...prev, 
+            orderID: nextOrderID,
+            orderDate: dateFromOrderID
+          }));
           setLoadingOrders(false);
         } catch (error) {
-          console.error('获取模拟订单数据失败:', error);
-          // 如果模拟数据失败，尝试真实API
+          console.error('Failed to get mock order data:', error);
+          // If mock data fails, try real API
           try {
             const realData = await fetcher('/api/orders');
             const nextOrderID = generateNextOrderID(realData);
-            setOrderData(prev => ({ ...prev, orderID: nextOrderID }));
+            // Extract date part from OrderID
+            const dateFromOrderID = nextOrderID.split('-').slice(0, 3).join('-');
+            setOrderData(prev => ({ 
+              ...prev, 
+              orderID: nextOrderID,
+              orderDate: dateFromOrderID
+            }));
             setLoadingOrders(false);
           } catch (apiError) {
-            console.error('获取订单数据失败:', apiError);
+            console.error('Failed to get order data:', apiError);
             setLoadingOrders(false);
-            // 使用默认OrderID
+            // Use default OrderID
             const today = new Date();
             const year = today.getFullYear();
             const month = String(today.getMonth() + 1).padStart(2, '0');
             const day = String(today.getDate()).padStart(2, '0');
-            setOrderData(prev => ({ ...prev, orderID: `${year}-${month}-${day}-001` }));
+            const defaultOrderID = `${year}-${month}-${day}-001`;
+            setOrderData(prev => ({ 
+              ...prev, 
+              orderID: defaultOrderID,
+              orderDate: `${year}-${month}-${day}`
+            }));
           }
         }
       };
 
       loadOrdersForID();
     } else {
-      // 如果是编辑现有订单，使用传入的数据
+      // If editing existing order, use passed data
       setOrderData({
         orderID: existOrder.orderID || "2025-08-08-001",
         orderDate: existOrder.date || "2025-01-20",
         storeName: existOrder.salesChannel || "Store Name",
         clientName: existOrder.customer || "Client Name",
         dueDate: existOrder.dueDate || "2025-01-25",
-        status: existOrder.status || "Completed",
+        status: existOrder.status || "completed",
         tags: existOrder.tags || ["VIP", "Not visible when printing and invoicing"],
         clientInfo: {
           companyName: "Company Name",
@@ -254,28 +280,52 @@ export default function OrdersDetails() {
     }
   }, [isNewOrder, existOrder]);
 
-  // 当 items 变化时自动重新计算总金额
+  // Helper function to calculate tax rate from tax string
+  const calculateTaxRate = (taxString: string): number => {
+    switch (taxString) {
+      case "GST 5%":
+        return 0.05;
+      case "GST+PST 5%+7%":
+        return 0.12; // 5% + 7%
+      case "PST 7%":
+        return 0.07;
+      case "GST+HST 5%+8%":
+        return 0.13; // 5% + 8%
+      default:
+        return 0.05; // Default to GST 5%
+    }
+  };
+
+  // Automatically recalculate total amount when items change
   useEffect(() => {
     if (orderData.items && orderData.items.length > 0) {
       const subtotal = orderData.items.reduce((sum, item) => sum + (item.amount || 0), 0);
-      const tax = subtotal * 0.1; // 假设税率为10%
-      const total = subtotal + tax + (orderData.shipping || 0);
+      
+      // Calculate tax based on individual item tax rates
+      let totalTax = 0;
+      orderData.items.forEach(item => {
+        const taxRate = calculateTaxRate(item.tax);
+        const itemTax = (item.amount || 0) * taxRate;
+        totalTax += itemTax;
+      });
+      
+      const total = subtotal + totalTax + (orderData.shipping || 0);
       
       setOrderData(prev => ({
         ...prev,
         subtotal: Math.round(subtotal * 100) / 100,
-        tax: Math.round(tax * 100) / 100,
+        tax: Math.round(totalTax * 100) / 100,
         total: Math.round(total * 100) / 100
       }));
     }
   }, [orderData.items, orderData.shipping]);
 
-  // 更新订单信息的函数
+  // Function to update order information
   const handleOrderInfoChange = (key: keyof OrderData, value: any) => {
     setOrderData(prev => ({ ...prev, [key]: value }));
   };
 
-  // 添加新商品项目
+  // Add new item
   const handleAddItem = () => {
     const newItem: OrderItem = {
       description: "",
@@ -283,7 +333,7 @@ export default function OrdersDetails() {
       quantity: 1,
       unitPrice: 0,
       discount: 0,
-      tax: "",
+      tax: "GST 5%",
       amount: 0
     };
     setOrderData(prev => ({
@@ -292,14 +342,14 @@ export default function OrdersDetails() {
     }));
   };
 
-  // 删除商品项目
+  // Remove item
   const handleRemoveItem = (index: number) => {
     if (!orderData.items || orderData.items.length <= 1) {
-      alert('订单至少需要一个商品项目');
+      alert('Order must have at least one item');
       return;
     }
     
-    const isConfirmed = window.confirm('确定要删除这个商品项目吗？');
+    const isConfirmed = window.confirm('Are you sure you want to delete this item?');
     if (isConfirmed) {
       setOrderData(prev => ({
         ...prev,
@@ -308,17 +358,17 @@ export default function OrdersDetails() {
     }
   };
 
-  // 更新商品项目
+  // Update item
   const handleItemChange = (index: number, field: keyof OrderItem, value: any) => {
     setOrderData(prev => {
       if (!prev.items || index >= prev.items.length) {
-        return prev; // 安全检查，防止数组越界
+        return prev; // Safety check to prevent array out of bounds
       }
       
       const newItems = [...prev.items];
       newItems[index] = { ...newItems[index], [field]: value };
       
-      // 如果改变的是数量、单价或折扣，重新计算该项目的金额
+      // If quantity, unit price or discount changes, recalculate item amount
       if (field === 'quantity' || field === 'unitPrice' || field === 'discount') {
         const item = newItems[index];
         const quantity = item.quantity || 0;
@@ -329,6 +379,9 @@ export default function OrdersDetails() {
         const discountAmount = subtotal * (Math.abs(discount) / 100);
         newItems[index].amount = Math.round((subtotal - discountAmount) * 100) / 100;
       }
+      
+      // If tax changes, we need to recalculate totals (handled by useEffect)
+      // The useEffect will automatically recalculate when items change
       
       return { ...prev, items: newItems };
     });
@@ -346,7 +399,70 @@ export default function OrdersDetails() {
     console.log('Send invoice');
   };
 
-  // 如果正在加载订单数据（仅新订单需要），显示加载状态
+  // Save order function
+  const handleSaveOrder = async () => {
+    setSaving(true);
+    setSaveMessage('');
+    
+    try {
+      // Convert orderData to the format expected by mock service
+      const orderToSave = {
+        orderID: orderData.orderID,
+        date: orderData.orderDate,
+        customer: orderData.clientName,
+        salesChannel: orderData.storeName,
+        destination: orderData.clientInfo?.address || '',
+        items: orderData.items?.length || 0,
+        status: orderData.status,
+        dueDate: orderData.dueDate,
+        tags: orderData.tags,
+        // Additional fields for detailed order data
+        orderDetails: {
+          clientInfo: orderData.clientInfo,
+          items: orderData.items,
+          subtotal: orderData.subtotal,
+          tax: orderData.tax,
+          shipping: orderData.shipping,
+          total: orderData.total,
+          payment: orderData.payment,
+          shippingDetails: orderData.shippingDetails
+        }
+      };
+
+      if (isNewOrder) {
+        // Create new order
+        const savedOrder = await mockOrdersService.createOrder(orderToSave);
+        console.log('Order saved successfully:', savedOrder);
+        setSaveMessage('Order saved successfully!');
+        
+        // Show success message for 2 seconds then navigate back
+        setTimeout(() => {
+          navigate('/orders');
+        }, 2000);
+      } else {
+        // Update existing order
+        if (existOrder && existOrder.id) {
+          const updatedOrder = await mockOrdersService.updateOrder(existOrder.id, orderToSave);
+          console.log('Order updated successfully:', updatedOrder);
+          setSaveMessage('Order updated successfully!');
+          
+          // Show success message for 2 seconds
+          setTimeout(() => {
+            setSaveMessage('');
+          }, 2000);
+        } else {
+          setSaveMessage('Order not found. Cannot update.');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to save order:', error);
+      setSaveMessage('Failed to save order. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // If loading order data (only needed for new orders), show loading state
   if (isNewOrder && loadingOrders) {
     return (
       <div className="w-full h-full flex items-center justify-center">
@@ -376,7 +492,14 @@ export default function OrdersDetails() {
               {isNewOrder ? `Create New Order: ${orderData.orderID}` : `Order ID: ${orderData.orderID}`}
             </h1>
             <Chip 
-              color={orderData.status === 'Completed' ? 'success' : orderData.status === 'Pending' ? 'warning' : 'default'} 
+              color={
+                orderData.status === 'completed' || orderData.status === 'Completed' ? 'success' : 
+                orderData.status === 'pending' || orderData.status === 'Pending' ? 'warning' : 
+                orderData.status === 'processing' || orderData.status === 'Processing' ? 'secondary' : 
+                orderData.status === 'cancelled' || orderData.status === 'Cancelled' ? 'danger' :
+                orderData.status === 'shipped' || orderData.status === 'Shipped' ? 'primary' :
+                'default'
+              } 
               variant="flat" 
               size="sm" 
               className="mt-1"
@@ -419,22 +542,41 @@ export default function OrdersDetails() {
           >
             Send Invoice
           </Button>
-          {isNewOrder && (
+          {(isNewOrder || isEditMode) && (
             <Button 
               color="success" 
               variant="solid"
-              onPress={() => {
-                console.log('保存新订单:', orderData);
-                // 这里可以添加保存到后端的逻辑
-                // 保存成功后跳转回订单列表
-                navigate('/orders');
-              }}
+              onPress={handleSaveOrder}
+              isLoading={saving}
+              disabled={saving}
             >
-              Save Order
+              {saving ? 'Saving...' : (isNewOrder ? 'Save Order' : 'Save Changes')}
             </Button>
           )}
         </div>
       </div>
+
+      {/* Save Message */}
+      {saveMessage && (
+        <div className={`p-4 rounded-lg ${
+          saveMessage.includes('successfully') 
+            ? 'bg-green-100 text-green-800 border border-green-200' 
+            : 'bg-red-100 text-red-800 border border-red-200'
+        }`}>
+          <div className="flex items-center gap-2">
+            {saveMessage.includes('successfully') ? (
+              <div className="w-4 h-4 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-white text-xs">✓</span>
+              </div>
+            ) : (
+              <div className="w-4 h-4 bg-red-500 rounded-full flex items-center justify-center">
+                <span className="text-white text-xs">✗</span>
+              </div>
+            )}
+            <span className="font-medium">{saveMessage}</span>
+          </div>
+        </div>
+      )}
 
       {/* Second Row: Order Information Table */}
       <Card>
@@ -508,14 +650,35 @@ export default function OrdersDetails() {
               <div className="flex justify-between">
                 <span className="text-gray-600">Status:</span>
                 {isEditMode ? (
-                  <Input
+                  <Select
                     size="sm"
-                    value={orderData.status}
-                    onValueChange={(value) => handleOrderInfoChange('status', value)}
+                    selectedKeys={[orderData.status]}
+                    onSelectionChange={(keys: any) => {
+                      const selectedKey = Array.from(keys)[0] as string;
+                      if (selectedKey) {
+                        handleOrderInfoChange('status', selectedKey);
+                      }
+                    }}
                     className="max-w-[200px]"
-                  />
+                  >
+                    <SelectItem key="completed" textValue="completed">Completed</SelectItem>
+                    <SelectItem key="processing" textValue="processing">Processing</SelectItem>
+                    <SelectItem key="pending" textValue="pending">Pending</SelectItem>
+                    <SelectItem key="cancelled" textValue="cancelled">Cancelled</SelectItem>
+                  </Select>
                 ) : (
-                  <Chip color={orderData.status === 'Completed' ? 'success' : orderData.status === 'Pending' ? 'warning' : 'default'} variant="flat" size="sm">
+                  <Chip 
+                    color={
+                      orderData.status === 'completed' || orderData.status === 'Completed' ? 'success' : 
+                      orderData.status === 'pending' || orderData.status === 'Pending' ? 'warning' : 
+                      orderData.status === 'processing' || orderData.status === 'Processing' ? 'secondary' : 
+                      orderData.status === 'cancelled' || orderData.status === 'Cancelled' ? 'danger' :
+                      orderData.status === 'shipped' || orderData.status === 'Shipped' ? 'primary' :
+                      'default'
+                    } 
+                    variant="flat" 
+                    size="sm"
+                  >
                     {orderData.status}
                   </Chip>
                 )}
@@ -555,6 +718,7 @@ export default function OrdersDetails() {
                     <Input
                       size="sm"
                       value={orderData.clientInfo.companyName}
+                      onValueChange={(value) => handleOrderInfoChange('clientInfo', { ...orderData.clientInfo, companyName: value })}
                       className="max-w-[200px]"
                     />
                   ) : (
@@ -567,6 +731,7 @@ export default function OrdersDetails() {
                     <Input
                       size="sm"
                       value={orderData.clientInfo.phone}
+                      onValueChange={(value) => handleOrderInfoChange('clientInfo', { ...orderData.clientInfo, phone: value })}
                       className="max-w-[200px]"
                     />
                   ) : (
@@ -579,6 +744,7 @@ export default function OrdersDetails() {
                     <Input
                       size="sm"
                       value={orderData.clientInfo.email}
+                      onValueChange={(value) => handleOrderInfoChange('clientInfo', { ...orderData.clientInfo, email: value })}
                       className="max-w-[200px]"
                     />
                   ) : (
@@ -593,6 +759,7 @@ export default function OrdersDetails() {
                     <Input
                       size="sm"
                       value={orderData.clientInfo.address}
+                      onValueChange={(value) => handleOrderInfoChange('clientInfo', { ...orderData.clientInfo, address: value })}
                       className="max-w-[200px]"
                     />
                   ) : (
@@ -605,6 +772,7 @@ export default function OrdersDetails() {
                     <Input
                       size="sm"
                       value={orderData.clientInfo.billingAddress}
+                      onValueChange={(value) => handleOrderInfoChange('clientInfo', { ...orderData.clientInfo, billingAddress: value })}
                       className="max-w-[200px]"
                     />
                   ) : (
@@ -719,12 +887,22 @@ export default function OrdersDetails() {
                     </TableCell>
                     <TableCell>
                       {isEditMode ? (
-                        <Input
+                        <Select
                           size="sm"
-                          value={item.tax}
-                          onValueChange={(value) => handleItemChange(index, 'tax', value)}
-                          placeholder="Tax type"
-                        />
+                          selectedKeys={[item.tax]}
+                          onSelectionChange={(keys: any) => {
+                            const selectedKey = Array.from(keys)[0] as string;
+                            if (selectedKey) {
+                              handleItemChange(index, 'tax', selectedKey);
+                            }
+                          }}
+                          className="max-w-[150px]"
+                        >
+                          <SelectItem key="GST 5%" textValue="GST 5%">GST 5%</SelectItem>
+                          <SelectItem key="GST+PST 5%+7%" textValue="GST+PST 5%+7%">GST+PST 5%+7%</SelectItem>
+                          <SelectItem key="PST 7%" textValue="PST 7%">PST 7%</SelectItem>
+                          <SelectItem key="GST+HST 5%+8%" textValue="GST+HST 5%+8%">GST+HST 5%+8%</SelectItem>
+                        </Select>
                       ) : (
                         item.tax
                       )}

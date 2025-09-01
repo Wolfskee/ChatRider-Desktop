@@ -1,62 +1,118 @@
-// 模拟数据服务
+// Mock data service
 import mockOrdersData from '@/data/mockOrdersData.json';
 
-// 模拟API延迟
+// Simulate API delay
 const simulateApiDelay = (ms: number = 500) => 
   new Promise(resolve => setTimeout(resolve, ms));
 
+// Get orders from localStorage or use default mock data
+const getOrdersFromStorage = () => {
+  try {
+    const stored = localStorage.getItem('mockOrders');
+    return stored ? JSON.parse(stored) : mockOrdersData;
+  } catch (error) {
+    console.error('Error reading from localStorage:', error);
+    return mockOrdersData;
+  }
+};
+
+// Save orders to localStorage
+const saveOrdersToStorage = (orders: any[]) => {
+  try {
+    localStorage.setItem('mockOrders', JSON.stringify(orders));
+    return true;
+  } catch (error) {
+    console.error('Error saving to localStorage:', error);
+    return false;
+  }
+};
+
 export const mockOrdersService = {
-  // 获取所有订单
+  // Get all orders
   async getAllOrders() {
     await simulateApiDelay();
-    return mockOrdersData;
+    return getOrdersFromStorage();
   },
 
-  // 根据ID获取单个订单
+  // Get order by ID
   async getOrderById(id: number) {
     await simulateApiDelay();
-    return mockOrdersData.find(order => order.id === id);
+    const orders = getOrdersFromStorage();
+    return orders.find(order => order.id === id);
   },
 
-  // 根据OrderID获取订单
+  // Get order by OrderID
   async getOrderByOrderID(orderID: string) {
     await simulateApiDelay();
-    return mockOrdersData.find(order => order.orderID === orderID);
+    const orders = getOrdersFromStorage();
+    return orders.find(order => order.orderID === orderID);
   },
 
-  // 创建新订单
+  // Create new order
   async createOrder(orderData: any) {
     await simulateApiDelay();
+    const orders = getOrdersFromStorage();
     const newOrder = {
-      id: Math.max(...mockOrdersData.map(o => o.id)) + 1,
+      id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
       ...orderData,
       date: new Date().toISOString().split('T')[0]
     };
-    // 在实际应用中，这里会发送到后端
-    console.log('Creating new order:', newOrder);
+    
+    // Add to orders array
+    orders.push(newOrder);
+    
+    // Save to localStorage
+    const saved = saveOrdersToStorage(orders);
+    if (!saved) {
+      throw new Error('Failed to save order to storage');
+    }
+    
+    console.log('Order created and saved:', newOrder);
     return newOrder;
   },
 
-  // 更新订单
+  // Update order
   async updateOrder(id: number, orderData: any) {
     await simulateApiDelay();
-    const existingOrder = mockOrdersData.find(order => order.id === id);
-    if (!existingOrder) {
-      throw new Error('Order not found');
-    }
-    const updatedOrder = { ...existingOrder, ...orderData };
-    console.log('Updating order:', updatedOrder);
-    return updatedOrder;
-  },
-
-  // 删除订单
-  async deleteOrder(id: number) {
-    await simulateApiDelay();
-    const orderIndex = mockOrdersData.findIndex(order => order.id === id);
+    const orders = getOrdersFromStorage();
+    const orderIndex = orders.findIndex(order => order.id === id);
+    
     if (orderIndex === -1) {
       throw new Error('Order not found');
     }
-    console.log('Deleting order with id:', id);
+    
+    const updatedOrder = { ...orders[orderIndex], ...orderData };
+    orders[orderIndex] = updatedOrder;
+    
+    // Save to localStorage
+    const saved = saveOrdersToStorage(orders);
+    if (!saved) {
+      throw new Error('Failed to update order in storage');
+    }
+    
+    console.log('Order updated and saved:', updatedOrder);
+    return updatedOrder;
+  },
+
+  // Delete order
+  async deleteOrder(id: number) {
+    await simulateApiDelay();
+    const orders = getOrdersFromStorage();
+    const orderIndex = orders.findIndex(order => order.id === id);
+    
+    if (orderIndex === -1) {
+      throw new Error('Order not found');
+    }
+    
+    orders.splice(orderIndex, 1);
+    
+    // Save to localStorage
+    const saved = saveOrdersToStorage(orders);
+    if (!saved) {
+      throw new Error('Failed to delete order from storage');
+    }
+    
+    console.log('Order deleted:', id);
     return { success: true };
   }
 };
