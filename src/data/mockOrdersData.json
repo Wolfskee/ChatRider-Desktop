@@ -8,6 +8,7 @@
     "destination": "New York, NY",
     "items": 3,
     "status": "Completed",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-25",
     "tags": ["VIP", "Express"]
   },
@@ -20,6 +21,7 @@
     "destination": "Los Angeles, CA",
     "items": 1,
     "status": "Processing",
+    "orderType": "Purchase Order",
     "dueDate": "2025-01-23",
     "tags": ["Regular"]
   },
@@ -32,6 +34,7 @@
     "destination": "Chicago, IL",
     "items": 5,
     "status": "Shipped",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-24",
     "tags": ["Bulk", "Corporate"]
   },
@@ -44,6 +47,7 @@
     "destination": "Houston, TX",
     "items": 2,
     "status": "Pending",
+    "orderType": "Return Order",
     "dueDate": "2025-01-22",
     "tags": ["Regular"]
   },
@@ -56,6 +60,7 @@
     "destination": "Phoenix, AZ",
     "items": 4,
     "status": "Completed",
+    "orderType": "Transfer Order",
     "dueDate": "2025-01-21",
     "tags": ["VIP"]
   },
@@ -68,6 +73,7 @@
     "destination": "Philadelphia, PA",
     "items": 1,
     "status": "Cancelled",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-20",
     "tags": ["Regular"]
   },
@@ -80,6 +86,7 @@
     "destination": "San Antonio, TX",
     "items": 6,
     "status": "Processing",
+    "orderType": "Purchase Order",
     "dueDate": "2025-01-22",
     "tags": ["Bulk", "Priority"]
   },
@@ -92,6 +99,7 @@
     "destination": "San Diego, CA",
     "items": 2,
     "status": "Shipped",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-20",
     "tags": ["Express"]
   },
@@ -104,6 +112,7 @@
     "destination": "Dallas, TX",
     "items": 3,
     "status": "Completed",
+    "orderType": "Transfer Order",
     "dueDate": "2025-01-19",
     "tags": ["VIP", "Regular"]
   },
@@ -116,6 +125,7 @@
     "destination": "San Jose, CA",
     "items": 1,
     "status": "Pending",
+    "orderType": "Return Order",
     "dueDate": "2025-01-21",
     "tags": ["Regular"]
   },
@@ -128,6 +138,7 @@
     "destination": "Austin, TX",
     "items": 4,
     "status": "Processing",
+    "orderType": "Purchase Order",
     "dueDate": "2025-01-20",
     "tags": ["Corporate", "Bulk"]
   },
@@ -140,6 +151,7 @@
     "destination": "Jacksonville, FL",
     "items": 2,
     "status": "Shipped",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-18",
     "tags": ["Express", "VIP"]
   },
@@ -152,6 +164,7 @@
     "destination": "Fort Worth, TX",
     "items": 5,
     "status": "Completed",
+    "orderType": "Transfer Order",
     "dueDate": "2025-01-17",
     "tags": ["Regular"]
   },
@@ -164,6 +177,7 @@
     "destination": "Columbus, OH",
     "items": 1,
     "status": "Pending",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-19",
     "tags": ["Regular"]
   },
@@ -176,6 +190,7 @@
     "destination": "Charlotte, NC",
     "items": 3,
     "status": "Processing",
+    "orderType": "Purchase Order",
     "dueDate": "2025-01-18",
     "tags": ["Priority", "Corporate"]
   },
@@ -188,6 +203,7 @@
     "destination": "Seattle, WA",
     "items": 2,
     "status": "Shipped",
+    "orderType": "Return Order",
     "dueDate": "2025-01-16",
     "tags": ["Express"]
   },
@@ -200,6 +216,7 @@
     "destination": "Denver, CO",
     "items": 4,
     "status": "Completed",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-15",
     "tags": ["VIP", "Bulk"]
   },
@@ -212,6 +229,7 @@
     "destination": "Washington, DC",
     "items": 1,
     "status": "Cancelled",
+    "orderType": "Transfer Order",
     "dueDate": "2025-01-17",
     "tags": ["Regular"]
   },
@@ -224,6 +242,7 @@
     "destination": "Boston, MA",
     "items": 6,
     "status": "Processing",
+    "orderType": "Purchase Order",
     "dueDate": "2025-01-16",
     "tags": ["Bulk", "Corporate"]
   },
@@ -236,6 +255,7 @@
     "destination": "El Paso, TX",
     "items": 2,
     "status": "Shipped",
+    "orderType": "Sales Order",
     "dueDate": "2025-01-14",
     "tags": ["Express", "VIP"]
   }

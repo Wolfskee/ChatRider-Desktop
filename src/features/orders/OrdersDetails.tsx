@@ -38,6 +38,7 @@ interface OrderData {
   clientName: string;
   dueDate: string;
   status: string;
+  orderType: string;
   tags: string[];
   clientInfo?: {
     companyName: string;
@@ -131,6 +132,7 @@ export default function OrdersDetails() {
     clientName: "",
     dueDate: "",
     status: "pending",
+    orderType: "Sales Order",
     tags: [],
     clientInfo: {
       companyName: "",
@@ -225,6 +227,7 @@ export default function OrdersDetails() {
         clientName: existOrder.customer || "Client Name",
         dueDate: existOrder.dueDate || "2025-01-25",
         status: existOrder.status || "completed",
+        orderType: existOrder.orderType || "Sales Order",
         tags: existOrder.tags || ["VIP", "Not visible when printing and invoicing"],
         clientInfo: {
           companyName: "Company Name",
@@ -414,6 +417,7 @@ export default function OrdersDetails() {
         destination: orderData.clientInfo?.address || '',
         items: orderData.items?.length || 0,
         status: orderData.status,
+        orderType: orderData.orderType,
         dueDate: orderData.dueDate,
         tags: orderData.tags,
         // Additional fields for detailed order data
@@ -680,6 +684,41 @@ export default function OrdersDetails() {
                     size="sm"
                   >
                     {orderData.status}
+                  </Chip>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Order Type:</span>
+                {isEditMode ? (
+                  <Select
+                    size="sm"
+                    selectedKeys={[orderData.orderType]}
+                    onSelectionChange={(keys: any) => {
+                      const selectedKey = Array.from(keys)[0] as string;
+                      if (selectedKey) {
+                        handleOrderInfoChange('orderType', selectedKey);
+                      }
+                    }}
+                    className="max-w-[200px]"
+                  >
+                    <SelectItem key="Sales Order" textValue="Sales Order">Sales Order</SelectItem>
+                    <SelectItem key="Purchase Order" textValue="Purchase Order">Purchase Order</SelectItem>
+                    <SelectItem key="Return Order" textValue="Return Order">Return Order</SelectItem>
+                    <SelectItem key="Transfer Order" textValue="Transfer Order">Transfer Order</SelectItem>
+                  </Select>
+                ) : (
+                  <Chip 
+                    color={
+                      orderData.orderType === 'Sales Order' ? 'primary' : 
+                      orderData.orderType === 'Purchase Order' ? 'secondary' : 
+                      orderData.orderType === 'Return Order' ? 'warning' : 
+                      orderData.orderType === 'Transfer Order' ? 'success' :
+                      'default'
+                    } 
+                    variant="flat" 
+                    size="sm"
+                  >
+                    {orderData.orderType}
                   </Chip>
                 )}
               </div>
