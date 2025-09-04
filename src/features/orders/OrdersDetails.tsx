@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Button,
@@ -20,6 +20,7 @@ import {
 import { ArrowLeft, PrinterIcon, FileDown, Send, Plus, Trash2 } from 'lucide-react';
 import fetcher from '@/lib/apiFetcher';
 import { mockOrdersService } from '@/services/mockDataService';
+import { pdfService } from '@/services/pdfService';
 
 interface OrderItem {
   description: string;
@@ -123,6 +124,9 @@ export default function OrdersDetails() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  
+  // PDF export and print functionality - ref to capture the order details content
+  const orderDetailsRef = useRef<HTMLDivElement>(null);
 
   // Initialize order data
   const [orderData, setOrderData] = useState<OrderData>({
@@ -390,12 +394,25 @@ export default function OrdersDetails() {
     });
   };
 
-  const handlePrintFile = () => {
-    console.log('Print file');
+  // Print order directly using browser print functionality
+  const handlePrintFile = async () => {
+    try {
+      await pdfService.printOrder(orderData, orderDetailsRef);
+    } catch (error) {
+      console.error('Print failed:', error);
+      alert('Failed to print order. Please try again.');
+    }
   };
 
-  const handleExportPDF = () => {
-    console.log('Export PDF');
+  // Export order as PDF file
+  const handleExportPDF = async () => {
+    try {
+      const result = await pdfService.exportOrderToPDF(orderData, orderDetailsRef);
+      alert(`PDF exported successfully: ${result.fileName}`);
+    } catch (error) {
+      console.error('PDF export failed:', error);
+      alert('Failed to export PDF. Please try again.');
+    }
   };
 
   const handleSendInvoice = () => {
@@ -479,7 +496,7 @@ export default function OrdersDetails() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div ref={orderDetailsRef} className="p-6 space-y-6">
       {/* First Row: Back + Order ID + Edit Switcher + Action Buttons */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
