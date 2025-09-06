@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import {useState, useMemo, useEffect, type Key} from 'react';
 import {
   Table,
   TableHeader,
@@ -9,16 +9,16 @@ import {
   Pagination,
   Select,
   SelectItem,
-  Input,
+  Input, Chip,
 } from '@heroui/react';
 import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
 import ExportButton from '../sharedComponents/ExportButton';
-import { today, parseDate, isSameDay } from "@internationalized/date";
+import { parseDate } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
-import fetcher from '@/lib/apiFetcher';
 import { useNavigate } from 'react-router-dom';
+import { mockInventoryService } from '@/services/mokeInventoryDataService.ts';
 
 const columns = [
   { key: 'itemID', label: 'Item ID' },
@@ -34,6 +34,19 @@ const columns = [
 
 const PAGE_SIZE_OPTIONS = [10, 15, 20];
 
+interface InventoryItem {
+  id: string | number;
+  itemID: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  price: number;
+  supplier: string;
+  lastUpdated: string; // ISO string is fine
+  status: "Completed" | "Processing" | "Shipped" | "Cancelled";
+}
+
 export default function InventoryTable() {
   const [inventory, setInventory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,13 +61,29 @@ export default function InventoryTable() {
 
   useEffect(() => {
     setLoading(true);
-    fetcher('/api/inventory')
-      .then((data) => {
-        console.log('后端返回数据:', data);
+    // 暂时使用fake data，禁用后端数据
+    // fetcher('/api/inventory')
+    //   .then((data) => {
+    //     console.log('后端返回数据:', data);
+    //     setInventory(data);
+    //     setLoading(false);
+    //   })
+    //   .catch(() => setLoading(false));
+    setLoading(true);
+
+    const fetchData = async () => {
+      try {
+        const data = await mockInventoryService.getAllInventories();
+        console.log('模拟库存数据: ', data);
         setInventory(data);
+      } catch (e) {
+        console.log('加载库存数据失败: ', e)
+      } finally {
         setLoading(false);
-      })
-      .catch(() => setLoading(false));
+      }
+    }
+
+    fetchData();
   }, []);
 
   const availableTags = useMemo(() => Array.from(new Set(inventory.map((c) => c.status))), [inventory]);
@@ -88,8 +117,8 @@ export default function InventoryTable() {
     const { column, direction } = sortDescriptor;
     return [...filteredInventory].sort((a, b) => {
       const col = column as keyof typeof a;
-      let first = a[col];
-      let second = b[col];
+      const first = a[col];
+      const second = b[col];
       if (col === 'lastUpdated') {
         const aDate = new Date(first as string);
         const bDate = new Date(second as string);
@@ -187,6 +216,7 @@ export default function InventoryTable() {
   return (
     <div className="w-full h-full flex">
       <Table
+        isHeaderSticky
         aria-label="Inventory Table"
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
@@ -228,29 +258,76 @@ export default function InventoryTable() {
         </TableHeader>
         <TableBody
           items={loading ? [] : pagedInventory}
-          emptyContent={loading ? (
-            <div className="w-full h-[200px] flex items-center justify-center">
-              <CircularProgress label="Loading..." />
-            </div>
-          ) : "No inventory items found."}
+          emptyContent={
+            loading ? (
+              <div className="w-full h-[200px] flex items-center justify-center">
+                <CircularProgress label="Loading..." />
+              </div>
+            ) : "No inventory items found."
+          }
         >
-          {(row: typeof inventory[0]) => {
-            if (!row) return undefined;
-            return (
-              <TableRow key={row.id} onClick={() => navigate('/inventory-details', { state: { existItem: row } })} style={{ cursor: 'pointer' }}>
-                {(columnKey) => {
-                  let value = getKeyValue(row, columnKey);
-                  if (columnKey === 'lastUpdated' && value) {
-                    value = new Date(value as string).toLocaleDateString();
+          {(row: InventoryItem) => (
+            <TableRow
+              key={row.id}
+              onClick={() => navigate('/inventory-details', { state: { existItem: row } })}
+              style={{ cursor: 'pointer' }}
+            >
+              {(columnKey) => {
+                // getKeyValue’s type expects React.Key here
+                let value = getKeyValue(row, columnKey);
+
+                if (columnKey === 'lastUpdated' && value) {
+                  value = new Date(String(value)).toDateString();
+                }
+                if (columnKey === 'price' && value !== undefined && value !== null) {
+                  const num = typeof value === 'number' ? value : parseFloat(String(value));
+                  value = isNaN(num) ? '-' : `$${num.toFixed(2)}`;
+                }
+
+                if (columnKey === 'status' && value) {
+                  // Debug: log the status value to see what we're getting
+                  console.log('Status value:', value, 'Type:', typeof value);
+
+                  let statusColor: string = 'default';
+                  switch (value.toUpperCase()) {
+                    case 'COMPLETED':
+                      statusColor = 'success';
+                      break;
+                    case 'PENDING':
+                      statusColor = 'warning';
+                      break;
+                    case 'PROCESSING':
+                      statusColor = 'secondary';
+                      break;
+                    case 'CANCELLED':
+                      statusColor = 'danger';
+                      break;
+                    case 'SHIPPED':
+                      statusColor = 'primary'
+                      break;
+                    default:
+                      statusColor = 'default'
+                      break;
                   }
-                  if (columnKey === 'price' && value) {
-                    value = `$${parseFloat(value as string).toFixed(2)}`;
-                  }
-                  return <TableCell className="text-center">{value ?? '-'}</TableCell>;
-                }}
-              </TableRow>
-            );
-          }}
+
+                  return (
+                    <TableCell className="text-center">
+                      <Chip
+                        color={statusColor}
+                        variant="flat"
+                        size="sm"
+                        className="capitalize"
+                      >
+                        {value}
+                      </Chip>
+                    </TableCell>
+                  );
+                }
+
+                return <TableCell className="text-center">{value ?? '-'}</TableCell>;
+              }}
+            </TableRow>
+          )}
         </TableBody>
       </Table>
     </div>
