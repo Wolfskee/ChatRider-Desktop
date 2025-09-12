@@ -1,6 +1,6 @@
 import { Button, Input } from '@heroui/react';
 import { Paperclip, Mic, Send } from 'lucide-react';
-import { useState, useRef, KeyboardEvent } from 'react';
+import { useState, useRef, type KeyboardEvent } from 'react';
 
 interface ComposerProps {
   draft: string;
@@ -20,12 +20,12 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
   };
 
   const handleVoiceClick = () => {
-    // 语音输入功能
+    // voice input function
     console.log('Voice input clicked');
   };
 
   const handleAttachClick = () => {
-    // 附件功能
+    // attachment function
     console.log('Attach clicked');
   };
 
@@ -38,7 +38,7 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
             : 'border-default-200 bg-default-50 hover:border-default-300'
         }`}
       >
-        {/* 附件按钮 */}
+        {/* attachment button */}
         <Button
           isIconOnly
           variant="light"
@@ -50,7 +50,7 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
           <Paperclip size={18} />
         </Button>
 
-        {/* 输入框 */}
+        {/* input box */}
         <Input
           ref={inputRef}
           value={draft}
@@ -68,9 +68,9 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
           aria-label="Message input"
         />
 
-        {/* 右侧按钮组 */}
+        {/* right button group */}
         <div className="flex items-center gap-2">
-          {/* 语音按钮 */}
+          {/* voice button */}
           <Button
             isIconOnly
             variant="light"
@@ -82,7 +82,7 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
             <Mic size={18} />
           </Button>
 
-          {/* 发送按钮 */}
+          {/* send button */}
           <Button
             isIconOnly
             color="primary"
@@ -99,3 +99,4 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
     </div>
   );
 }
+

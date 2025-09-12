@@ -13,3 +13,4 @@ export interface CardData {
   iconColor: string;
   bgColor: string;
 }
+

@@ -7,6 +7,8 @@ ChatRider的对话功能模块，实现了类似ChatGPT的聊天界面。
 ### 🎯 核心功能
 - **双视图模式**: 卡片视图 ↔ 聊天视图自动切换
 - **按需切换**: 只有在发送消息后才切换到聊天视图
+- **聊天历史**: 自动保存和加载聊天记录
+- **多会话管理**: 支持创建、切换、删除多个聊天会话
 - **响应式设计**: 桌面端3列，移动端单列布局
 - **动画效果**: 平滑的视图切换和消息动画
 
@@ -50,12 +52,24 @@ DialogsPage (主页面)
 
 ### 🔧 技术实现
 
-#### 状态管理
+#### 状态管理 (ChatContext)
 ```typescript
-const [draft, setDraft] = useState('');           // 输入框内容
-const [messages, setMessages] = useState<Message[]>([]); // 消息列表
-const isChatMode = messages.length > 0; // 聊天模式判断
+const { 
+  currentSession,    // 当前聊天会话
+  messages,          // 消息列表
+  draft,             // 输入框内容
+  setDraft,          // 设置输入内容
+  createNewSession,  // 创建新会话
+  loadSession,       // 加载会话
+  sendMessage,       // 发送消息
+  isChatMode         // 聊天模式判断
+} = useChat();
 ```
+
+#### 聊天历史服务
+- **存储**: 使用localStorage持久化聊天记录
+- **会话管理**: 自动生成会话标题，支持CRUD操作
+- **自动保存**: 消息变化时自动保存到本地存储
 
 #### 视图切换逻辑
 - 条件: `messages` 非空（只有发送消息后才切换）
@@ -78,6 +92,10 @@ interface Message {
 2. **输入内容**: 在底部输入框中输入，不会切换视图
 3. **发送消息**: 按Enter或点击发送按钮，切换到聊天视图
 4. **继续对话**: 在聊天视图中继续发送消息
+5. **管理会话**: 通过侧边栏的Dialogs下拉菜单管理聊天历史
+   - 点击"New Chat"创建新会话
+   - 选择历史会话进行切换
+   - 悬停删除不需要的会话
 
 ### 📝 扩展功能
 

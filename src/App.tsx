@@ -3,6 +3,7 @@ import { HashRouter as Router, Routes, Route } from 'react-router-dom';
 import MainLayout from "./pages/MainLayout";
 import DashboardPage from './pages/DashboardPage';
 import { Provider } from './provider.tsx';
+import { ChatProvider } from './contexts/ChatContext';
 import InventoryPage from './pages/InventoryPage.tsx';
 import AppointmentsPage from './pages/AppointmentsPage.tsx';
 import ClientPage from './pages/ClientPage.tsx';
@@ -19,7 +20,8 @@ export default function App() {
     <div className="p-0 m-0 h-screen">
       <Router>
         <Provider>
-          <Routes>
+          <ChatProvider>
+            <Routes>
             <Route path="/" element={<MainLayout />}>
               <Route index element={<DashboardPage />} />
               <Route path="inventory" element={<InventoryPage />} />
@@ -36,7 +38,8 @@ export default function App() {
               <Route path="orders-details" element={<OrdersDetails />} />
               <Route path="inventory-details" element={<InventoryDetails />} />
             </Route>
-          </Routes>
+            </Routes>
+          </ChatProvider>
         </Provider>
       </Router>
     </div>
