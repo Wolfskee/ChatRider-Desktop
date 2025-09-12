@@ -30,6 +30,7 @@ const columns = [
   { key: 'salesChannel', label: 'Sales Channel' },
   { key: 'destination', label: 'Destination' },
   { key: 'items', label: 'Items' },
+  { key: 'orderType', label: 'Order Type' },
   { key: 'status', label: 'Status' },
 ];
 
@@ -319,6 +320,29 @@ export default function OrdersTable() {
                 let value = getKeyValue(row, columnKey);
                 if (columnKey === 'date' && value) {
                   value = new Date(value as string).toLocaleDateString();
+                }
+                
+                // Special handling for orderType column to show colored chip
+                if (columnKey === 'orderType' && value) {
+                  const orderTypeColor = 
+                    value === 'Sales Order' ? 'primary' :
+                    value === 'Purchase Order' ? 'secondary' :
+                    value === 'Return Order' ? 'warning' :
+                    value === 'Transfer Order' ? 'success' :
+                    'default';
+                  
+                  return (
+                    <TableCell className="text-center">
+                      <Chip 
+                        color={orderTypeColor} 
+                        variant="flat" 
+                        size="sm"
+                        className="capitalize"
+                      >
+                        {value}
+                      </Chip>
+                    </TableCell>
+                  );
                 }
                 
                 // Special handling for status column to show colored chip

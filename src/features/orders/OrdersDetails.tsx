@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Button,
@@ -20,6 +20,7 @@ import {
 import { ArrowLeft, PrinterIcon, FileDown, Send, Plus, Trash2 } from 'lucide-react';
 import fetcher from '@/lib/apiFetcher';
 import { mockOrdersService } from '@/services/mockDataService';
+import { pdfService } from '@/services/pdfService';
 
 interface OrderItem {
   description: string;
@@ -38,6 +39,7 @@ interface OrderData {
   clientName: string;
   dueDate: string;
   status: string;
+  orderType: string;
   tags: string[];
   clientInfo?: {
     companyName: string;
@@ -122,6 +124,9 @@ export default function OrdersDetails() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  
+  // PDF export and print functionality - ref to capture the order details content
+  const orderDetailsRef = useRef<HTMLDivElement>(null);
 
   // Initialize order data
   const [orderData, setOrderData] = useState<OrderData>({
@@ -131,6 +136,7 @@ export default function OrdersDetails() {
     clientName: "",
     dueDate: "",
     status: "pending",
+    orderType: "Sales Order",
     tags: [],
     clientInfo: {
       companyName: "",
@@ -225,6 +231,7 @@ export default function OrdersDetails() {
         clientName: existOrder.customer || "Client Name",
         dueDate: existOrder.dueDate || "2025-01-25",
         status: existOrder.status || "completed",
+        orderType: existOrder.orderType || "Sales Order",
         tags: existOrder.tags || ["VIP", "Not visible when printing and invoicing"],
         clientInfo: {
           companyName: "Company Name",
@@ -387,12 +394,25 @@ export default function OrdersDetails() {
     });
   };
 
-  const handlePrintFile = () => {
-    console.log('Print file');
+  // Print order directly using browser print functionality
+  const handlePrintFile = async () => {
+    try {
+      await pdfService.printOrder(orderData, orderDetailsRef);
+    } catch (error) {
+      console.error('Print failed:', error);
+      alert('Failed to print order. Please try again.');
+    }
   };
 
-  const handleExportPDF = () => {
-    console.log('Export PDF');
+  // Export order as PDF file
+  const handleExportPDF = async () => {
+    try {
+      const result = await pdfService.exportOrderToPDF(orderData, orderDetailsRef);
+      alert(`PDF exported successfully: ${result.fileName}`);
+    } catch (error) {
+      console.error('PDF export failed:', error);
+      alert('Failed to export PDF. Please try again.');
+    }
   };
 
   const handleSendInvoice = () => {
@@ -414,6 +434,7 @@ export default function OrdersDetails() {
         destination: orderData.clientInfo?.address || '',
         items: orderData.items?.length || 0,
         status: orderData.status,
+        orderType: orderData.orderType,
         dueDate: orderData.dueDate,
         tags: orderData.tags,
         // Additional fields for detailed order data
@@ -475,7 +496,7 @@ export default function OrdersDetails() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div ref={orderDetailsRef} className="p-6 space-y-6">
       {/* First Row: Back + Order ID + Edit Switcher + Action Buttons */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -680,6 +701,41 @@ export default function OrdersDetails() {
                     size="sm"
                   >
                     {orderData.status}
+                  </Chip>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Order Type:</span>
+                {isEditMode ? (
+                  <Select
+                    size="sm"
+                    selectedKeys={[orderData.orderType]}
+                    onSelectionChange={(keys: any) => {
+                      const selectedKey = Array.from(keys)[0] as string;
+                      if (selectedKey) {
+                        handleOrderInfoChange('orderType', selectedKey);
+                      }
+                    }}
+                    className="max-w-[200px]"
+                  >
+                    <SelectItem key="Sales Order" textValue="Sales Order">Sales Order</SelectItem>
+                    <SelectItem key="Purchase Order" textValue="Purchase Order">Purchase Order</SelectItem>
+                    <SelectItem key="Return Order" textValue="Return Order">Return Order</SelectItem>
+                    <SelectItem key="Transfer Order" textValue="Transfer Order">Transfer Order</SelectItem>
+                  </Select>
+                ) : (
+                  <Chip 
+                    color={
+                      orderData.orderType === 'Sales Order' ? 'primary' : 
+                      orderData.orderType === 'Purchase Order' ? 'secondary' : 
+                      orderData.orderType === 'Return Order' ? 'warning' : 
+                      orderData.orderType === 'Transfer Order' ? 'success' :
+                      'default'
+                    } 
+                    variant="flat" 
+                    size="sm"
+                  >
+                    {orderData.orderType}
                   </Chip>
                 )}
               </div>
