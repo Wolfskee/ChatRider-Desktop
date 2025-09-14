@@ -3,7 +3,6 @@ import {
     Menu,
     Home,
     Settings,
-    BarChart3,
     ChevronRight,
     Warehouse,
     Clock,
@@ -11,7 +10,7 @@ import {
     Cable,
     FileBox,
     MessageCircleMore,
-    Notebook
+    Notebook, Database, LayoutList
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
@@ -80,9 +79,23 @@ export default function Sidebar() {
         {
             id: 'inventory',
             label: 'Inventory',
-            icon: Warehouse,
+            icon: Database,
             href: '/inventory',
-            isPopover: false,
+            isPopover: true,
+            submenu: [
+                {
+                    id: 'inventory-data',
+                    label: 'Inventories Details',
+                    icon: LayoutList,
+                    href: '/inventory',
+                },
+                {
+                    id: 'warehouse',
+                    label: 'Warehouse',
+                    icon: Warehouse,
+                    href: '/warehouse',
+                },
+            ]
         },
         {
             id: 'appointments',
@@ -160,7 +173,7 @@ export default function Sidebar() {
         };
 
         window.addEventListener('resize', handleResize);
-        handleResize(); 
+        handleResize();
 
         return () => window.removeEventListener('resize', handleResize);
     }, [windowWidth]);
