@@ -7,7 +7,7 @@ const simulateApiDelay = (ms: number = 500) =>
 
 const getInventoriesFromStorage = () => {
   try {
-    const data = localStorage.getItem('mockInventory');
+    const data = localStorage.getItem('mockInventories')
     return data ? JSON.parse(data) : mockInventoryData;
   } catch (error) {
     console.error('Error reading from localStorage:', error);
@@ -18,7 +18,7 @@ const getInventoriesFromStorage = () => {
 // Save orders to localStorage
 const saveInventoriesToStorage = (inventories: unknown) => {
   try {
-    localStorage.setItem('mockOrders', JSON.stringify(inventories));
+    localStorage.setItem('mockInventories', JSON.stringify(inventories));
     return true;
   } catch (error) {
     console.error('Error saving to localStorage:', error);
@@ -37,22 +37,25 @@ export const mockInventoryService = {
     const inventories= getInventoriesFromStorage();
     return inventories.find((inventory: { id: number }) => inventory.id === id);
   },
-  //
-  // "id": 1,
-  // "itemID": "2025-01-10-001",
-  // "name": "Bagel",
-  // "category": "snack",
-  // "quantity": 17,
-  // "unit": "packs",
-  // "price": 4.78,
-  // "supplier": "Pepsi",
-  // "lastUpdated": "2025-01-10",
-  // "status": "Processing"
-  // async createInventory({itemID}) {
-  //   await simulateApiDelay();
-  //   const inventories = getInventoriesFromStorage();
-  //
-  // },
+
+  async createInventory(data: object) {
+    await simulateApiDelay();
+    const inventories = getInventoriesFromStorage();
+    const newItem = {
+      id: inventories.length > 0 ? Math.max(...inventories.map(i => i.id)) + 1 : 1,
+      ...data,
+      lastUpdated: new Date().toISOString().split('T')[0]
+    }
+
+    inventories.push(newItem);
+    const saved = saveInventoriesToStorage(inventories);
+    if (!saved) {
+      throw new Error('Failed to save inventories to storage');
+    }
+
+    console.log('Inventories created and saved:', newItem);
+    return newItem;
+  },
   async updateInventory(id: number, data: unknown[]) {
     await simulateApiDelay();
     const inventories = getInventoriesFromStorage();
@@ -89,4 +92,5 @@ export const mockInventoryService = {
     console.log('Inventory deleted:', id);
     return {success: true};
   },
+  
 }

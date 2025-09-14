@@ -7,9 +7,12 @@
     "quantity": 17,
     "unit": "packs",
     "price": 4.78,
-    "supplier": "Pepsi",
     "lastUpdated": "2025-01-10",
-    "status": "Processing"
+    "status": "Processing",
+    "brand": "WonderBread",
+    "dimensions": "38x30x35 cm",
+    "cost": 1.19,
+    "suppliers": ["Sysco", "Metro"]
   },
   {
     "id": 2,
@@ -19,9 +22,12 @@
     "quantity": 34,
     "unit": "kg",
     "price": 33.87,
-    "supplier": "Loblaws",
     "lastUpdated": "2025-02-10",
-    "status": "Cancelled"
+    "status": "Cancelled",
+    "brand": "Tropicana",
+    "dimensions": "14x12x38 cm",
+    "cost": 28.52,
+    "suppliers": ["Loblaws", "Metro", "Sobeys"]
   },
   {
     "id": 3,
@@ -31,9 +37,12 @@
     "quantity": 46,
     "unit": "boxes",
     "price": 12.52,
-    "supplier": "Costco",
     "lastUpdated": "2025-02-14",
-    "status": "Cancelled"
+    "status": "Cancelled",
+    "brand": "Silk",
+    "dimensions": "37x40x30 cm",
+    "cost": 8.09,
+    "suppliers": ["Costco", "Sobeys", "Walmart"]
   },
   {
     "id": 4,
@@ -43,9 +52,12 @@
     "quantity": 41,
     "unit": "kg",
     "price": 18.89,
-    "supplier": "WholeFoods",
     "lastUpdated": "2025-02-15",
-    "status": "Processing"
+    "status": "Processing",
+    "brand": "MapleLeaf",
+    "dimensions": "17x25x16 cm",
+    "cost": 11.69,
+    "suppliers": ["WholeFoods", "Costco", "Walmart"]
   },
   {
     "id": 5,
@@ -55,9 +67,12 @@
     "quantity": 9,
     "unit": "kg",
     "price": 24.11,
-    "supplier": "TraderJoes",
     "lastUpdated": "2025-02-16",
-    "status": "Cancelled"
+    "status": "Cancelled",
+    "brand": "FreshFarm",
+    "dimensions": "24x12x32 cm",
+    "cost": 7.02,
+    "suppliers": ["TraderJoes", "Walmart", "WholeFoods"]
   },
   {
     "id": 6,
@@ -67,9 +82,12 @@
     "quantity": 47,
     "unit": "packs",
     "price": 41.12,
-    "supplier": "Kraft",
     "lastUpdated": "2025-02-19",
-    "status": "Processing"
+    "status": "Processing",
+    "brand": "NatureValley",
+    "dimensions": "25x14x40 cm",
+    "cost": 27.63,
+    "suppliers": ["Kraft", "WholeFoods", "Sysco"]
   },
   {
     "id": 7,
@@ -79,9 +97,12 @@
     "quantity": 46,
     "unit": "packs",
     "price": 5.65,
-    "supplier": "Coke",
     "lastUpdated": "2025-02-26",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "Lay's",
+    "dimensions": "27x11x33 cm",
+    "cost": 1.95,
+    "suppliers": ["Coke", "Sysco", "Metro"]
   },
   {
     "id": 8,
@@ -91,9 +112,12 @@
     "quantity": 19,
     "unit": "kg",
     "price": 37.91,
-    "supplier": "Walmart",
     "lastUpdated": "2025-02-28",
-    "status": "Completed"
+    "status": "Completed",
+    "brand": "GreatValue",
+    "dimensions": "15x35x12 cm",
+    "cost": 21.26,
+    "suppliers": ["Walmart", "Metro", "Sobeys"]
   },
   {
     "id": 9,
@@ -103,9 +127,12 @@
     "quantity": 50,
     "unit": "kg",
     "price": 49.38,
-    "supplier": "Walmart",
     "lastUpdated": "2025-03-20",
-    "status": "Cancelled"
+    "status": "Cancelled",
+    "brand": "AAA Beef",
+    "dimensions": "39x14x25 cm",
+    "cost": 14.35,
+    "suppliers": ["Walmart", "Sobeys", "Costco"]
   },
   {
     "id": 10,
@@ -115,9 +142,12 @@
     "quantity": 34,
     "unit": "packs",
     "price": 17.08,
-    "supplier": "Nestle",
     "lastUpdated": "2025-03-29",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "SunKist",
+    "dimensions": "15x25x27 cm",
+    "cost": 9.64,
+    "suppliers": ["Nestle", "Costco", "Walmart"]
   },
   {
     "id": 11,
@@ -127,9 +157,12 @@
     "quantity": 20,
     "unit": "bottles",
     "price": 36.11,
-    "supplier": "TraderJoes",
     "lastUpdated": "2025-04-02",
-    "status": "Completed"
+    "status": "Completed",
+    "brand": "DairyPure",
+    "dimensions": "27x30x33 cm",
+    "cost": 26.44,
+    "suppliers": ["TraderJoes", "Walmart", "WholeFoods"]
   },
   {
     "id": 12,
@@ -139,9 +172,12 @@
     "quantity": 5,
     "unit": "kg",
     "price": 35.39,
-    "supplier": "TraderJoes",
     "lastUpdated": "2025-04-07",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "Vidalia",
+    "dimensions": "40x39x12 cm",
+    "cost": 31.42,
+    "suppliers": ["TraderJoes", "WholeFoods", "Sysco"]
   },
   {
     "id": 13,
@@ -151,9 +187,12 @@
     "quantity": 33,
     "unit": "packs",
     "price": 28.0,
-    "supplier": "Loblaws",
     "lastUpdated": "2025-04-18",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "Hershey",
+    "dimensions": "28x25x27 cm",
+    "cost": 16.01,
+    "suppliers": ["Loblaws", "Sysco", "Metro"]
   },
   {
     "id": 14,
@@ -163,9 +202,12 @@
     "quantity": 17,
     "unit": "bottles",
     "price": 30.72,
-    "supplier": "Oreo",
     "lastUpdated": "2025-05-14",
-    "status": "Processing"
+    "status": "Processing",
+    "brand": "Land O'Lakes",
+    "dimensions": "24x34x16 cm",
+    "cost": 12.41,
+    "suppliers": ["Oreo", "Metro", "Sobeys"]
   },
   {
     "id": 15,
@@ -175,9 +217,12 @@
     "quantity": 19,
     "unit": "kg",
     "price": 31.9,
-    "supplier": "Kraft",
     "lastUpdated": "2025-06-12",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "Pringles",
+    "dimensions": "27x40x12 cm",
+    "cost": 19.07,
+    "suppliers": ["Kraft", "Sobeys", "Costco"]
   },
   {
     "id": 16,
@@ -187,9 +232,12 @@
     "quantity": 11,
     "unit": "boxes",
     "price": 43.48,
-    "supplier": "Nestle",
     "lastUpdated": "2025-06-16",
-    "status": "Processing"
+    "status": "Processing",
+    "brand": "RedApple",
+    "dimensions": "12x23x14 cm",
+    "cost": 11.12,
+    "suppliers": ["Nestle", "Costco", "Walmart"]
   },
   {
     "id": 17,
@@ -199,9 +247,12 @@
     "quantity": 25,
     "unit": "kg",
     "price": 29.69,
-    "supplier": "Pepsi",
     "lastUpdated": "2025-07-27",
-    "status": "Completed"
+    "status": "Completed",
+    "brand": "Tyson",
+    "dimensions": "32x19x18 cm",
+    "cost": 14.32,
+    "suppliers": ["Pepsi", "Walmart", "WholeFoods"]
   },
   {
     "id": 18,
@@ -211,9 +262,12 @@
     "quantity": 32,
     "unit": "kg",
     "price": 21.97,
-    "supplier": "Loblaws",
     "lastUpdated": "2025-08-09",
-    "status": "Completed"
+    "status": "Completed",
+    "brand": "MinuteRice",
+    "dimensions": "32x40x36 cm",
+    "cost": 18.42,
+    "suppliers": ["Loblaws", "WholeFoods", "Sysco"]
   },
   {
     "id": 19,
@@ -223,9 +277,12 @@
     "quantity": 33,
     "unit": "boxes",
     "price": 12.03,
-    "supplier": "Loblaws",
     "lastUpdated": "2025-08-10",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "SeaBest",
+    "dimensions": "28x16x31 cm",
+    "cost": 6.43,
+    "suppliers": ["Loblaws", "Sysco", "Metro"]
   },
   {
     "id": 20,
@@ -235,9 +292,11 @@
     "quantity": 36,
     "unit": "packs",
     "price": 2.56,
-    "supplier": "Nestle",
     "lastUpdated": "2025-08-22",
-    "status": "Shipped"
+    "status": "Shipped",
+    "brand": "GreenGarden",
+    "dimensions": "35x38x34 cm",
+    "cost": 1.55,
+    "suppliers": ["Nestle", "Metro", "Sobeys"]
   }
 ]
-

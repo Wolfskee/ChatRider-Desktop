@@ -19,6 +19,7 @@ import { parseDate } from "@internationalized/date";
 import { getKeyValue, CircularProgress } from "@heroui/react";
 import { useNavigate } from 'react-router-dom';
 import { mockInventoryService } from '@/services/mokeInventoryDataService.ts';
+import DeleteButton from "@/features/sharedComponents/DeleteButton.tsx";
 
 const columns = [
   { key: 'itemID', label: 'Item ID' },
@@ -27,7 +28,7 @@ const columns = [
   { key: 'quantity', label: 'Quantity' },
   { key: 'unit', label: 'Unit' },
   { key: 'price', label: 'Unit Price' },
-  { key: 'supplier', label: 'Supplier' },
+  { key: 'suppliers', label: 'Suppliers' },
   { key: 'lastUpdated', label: 'Last Updated' },
   { key: 'status', label: 'Status' },
 ];
@@ -42,14 +43,15 @@ interface InventoryItem {
   quantity: number;
   unit: string;
   price: number;
-  supplier: string;
+  suppliers: string[];
   lastUpdated: string; // ISO string is fine
   status: "Completed" | "Processing" | "Shipped" | "Cancelled";
 }
 
 export default function InventoryTable() {
-  const [inventory, setInventory] = useState<any[]>([]);
+  const [inventories, setInventories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [filterValue, setFilterValue] = useState('');
   const [tagFilter, setTagFilter] = useState('all');
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -69,13 +71,12 @@ export default function InventoryTable() {
     //     setLoading(false);
     //   })
     //   .catch(() => setLoading(false));
-    setLoading(true);
 
     const fetchData = async () => {
       try {
         const data = await mockInventoryService.getAllInventories();
         console.log('模拟库存数据: ', data);
-        setInventory(data);
+        setInventories(data);
       } catch (e) {
         console.log('加载库存数据失败: ', e)
       } finally {
@@ -86,10 +87,10 @@ export default function InventoryTable() {
     fetchData();
   }, []);
 
-  const availableTags = useMemo(() => Array.from(new Set(inventory.map((c) => c.status))), [inventory]);
+  const availableTags = useMemo(() => Array.from(new Set(inventories.map((c) => c.status))), [inventories]);
 
   const filteredInventory = useMemo(() => {
-    return inventory.filter((c) => {
+    return inventories.filter((c) => {
       const matchesSearch =
         !filterValue ||
         c.itemID.toLowerCase().includes(filterValue.toLowerCase()) ||
@@ -110,7 +111,7 @@ export default function InventoryTable() {
       }
       return matchesSearch && matchesTag && matchesDate;
     });
-  }, [inventory, filterValue, tagFilter, selectedRange]);
+  }, [inventories, filterValue, tagFilter, selectedRange]);
 
   const sortedInventory = useMemo(() => {
     if (!sortDescriptor) return filteredInventory;
@@ -142,6 +143,60 @@ export default function InventoryTable() {
     });
   }, [filteredInventory, sortDescriptor]);
 
+  const handleDeleteSelected = async () => {
+    const selectedCount = selectedKeys === 'all' ? filteredInventory.length : selectedKeys.size;
+
+    if (selectedCount === 0) {
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      selectedKeys === 'all'
+        ? 'Are you sure you want to delete all inventories?'
+        : `Are you sure you want to delete ${selectedCount} selected ${selectedCount === 1 ? 'inventory' : 'inventories'}?`
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      if (selectedKeys === 'all') {
+        // Delete all filtered orders
+        for (const item of filteredInventory) {
+          await mockInventoryService.deleteInventoryById(item.id);
+        }
+      } else {
+        // Delete selected orders
+        for (const orderId of selectedKeys) {
+          const order = inventories.find(o => o.id.toString() === orderId);
+          if (order) {
+            await mockInventoryService.deleteInventoryById(order.id);
+          }
+        }
+      }
+
+      // Refresh inventoeries data
+      const updatedData = await mockInventoryService.getAllInventories();
+      setInventories(updatedData);
+
+      // Clear selection
+      setSelectedKeys(new Set());
+
+      // Reset to first page if current page is empty
+      const remainingOrders = filteredInventory.length - selectedCount;
+      if (page > 1 && Math.ceil(remainingOrders / rowsPerPage) < page) {
+        setPage(1);
+      }
+    } catch (error) {
+      console.error('Failed to delete orders:', error);
+      alert('Failed to delete orders. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const pagedInventory = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return sortedInventory.slice(start, start + rowsPerPage);
@@ -164,6 +219,11 @@ export default function InventoryTable() {
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
           <AddEntityButton entityType="item" pageUrl="/inventory-details" />
+          <DeleteButton
+            selectedKeys={selectedKeys}
+            onDelete={handleDeleteSelected}
+            loading={deleting}
+          />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -269,7 +329,7 @@ export default function InventoryTable() {
           {(row: InventoryItem) => (
             <TableRow
               key={row.id}
-              onClick={() => navigate('/inventory-details', { state: { existItem: row } })}
+              onClick={() => navigate('/inventory-details', { state: { existItem: {productInfo: row}} })}
               style={{ cursor: 'pointer' }}
             >
               {(columnKey) => {
@@ -284,11 +344,15 @@ export default function InventoryTable() {
                   value = isNaN(num) ? '-' : `$${num.toFixed(2)}`;
                 }
 
+                if(columnKey === 'suppliers') {
+                  value = value.join(', ')
+                }
+
                 if (columnKey === 'status' && value) {
                   // Debug: log the status value to see what we're getting
                   console.log('Status value:', value, 'Type:', typeof value);
 
-                  let statusColor: string = 'default';
+                  let statusColor: "primary" | "default" | "secondary" | "success" | "warning" | "danger" = 'default';
                   switch (value.toUpperCase()) {
                     case 'COMPLETED':
                       statusColor = 'success';
