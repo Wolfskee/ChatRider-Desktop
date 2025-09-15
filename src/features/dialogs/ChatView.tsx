@@ -10,7 +10,7 @@ interface ChatViewProps {
 export default function ChatView({ messages }: ChatViewProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 自动滚动到底部
+  // auto scroll to the bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -24,18 +24,18 @@ export default function ChatView({ messages }: ChatViewProps) {
       className="w-full max-w-4xl mx-auto"
     >
       <div className="space-y-4">
-        {/* 空状态提示 */}
+        {/* empty state hint */}
         {messages.length === 0 && (
           <Card className="border border-default-200 rounded-2xl">
             <CardBody className="text-center py-8">
               <p className="text-default-500 text-sm">
-                现在开始对话吧。你的问题会显示在这里，并替换掉主页的三列卡片。
+                Now start the conversation. Your questions will be displayed here, and replace the three columns of the main page.
               </p>
             </CardBody>
           </Card>
         )}
 
-        {/* 消息列表 */}
+        {/* message list */}
         <AnimatePresence>
           {messages.map((message) => (
             <motion.div
@@ -46,28 +46,28 @@ export default function ChatView({ messages }: ChatViewProps) {
               transition={{ duration: 0.2 }}
               className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div
-                className={`max-w-[80%] px-4 py-3 rounded-2xl ${
-                  message.type === 'user'
-                    ? 'bg-primary-500 text-white rounded-br-md'
-                    : 'bg-default-100 text-default-800 rounded-bl-md'
-                }`}
-              >
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {message.content}
-                </p>
-                <p className={`text-xs mt-1 ${
-                  message.type === 'user' ? 'text-primary-100' : 'text-default-500'
-                }`}>
-                  {message.timestamp.toLocaleTimeString()}
-                </p>
-              </div>
+               <div
+                 className={`max-w-[80%] ${
+                   message.type === 'user'
+                     ? 'bg-primary-500 text-white rounded-2xl rounded-br-md px-4 py-3'
+                     : 'bg-white border border-default-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm'
+                 }`}
+               >
+                 <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                   {message.content}
+                 </p>
+                 <p className={`text-xs mt-1 ${
+                   message.type === 'user' ? 'text-primary-100' : 'text-default-500'
+                 }`}>
+                   {message.timestamp.toLocaleTimeString()}
+                 </p>
+               </div>
             </motion.div>
           ))}
         </AnimatePresence>
 
 
-        {/* 滚动锚点 */}
+        {/* scroll anchor */}
         <div ref={messagesEndRef} />
       </div>
     </motion.div>
