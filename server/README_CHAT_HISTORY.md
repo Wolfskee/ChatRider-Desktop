@@ -106,3 +106,4 @@ python chat_history_api_example.py
 2. 如果服务器不可用，会自动使用模拟数据
 3. 时间戳使用ISO格式字符串
 4. 支持删除聊天历史记录功能
+

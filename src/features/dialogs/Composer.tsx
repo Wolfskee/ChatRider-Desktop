@@ -1,6 +1,6 @@
-import { Button, Input } from '@heroui/react';
+import { Button, Textarea } from '@heroui/react';
 import { Paperclip, Mic, Send } from 'lucide-react';
-import { useState, useRef, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
 
 interface ComposerProps {
   draft: string;
@@ -10,7 +10,23 @@ interface ComposerProps {
 
 export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
   const [isFocused, setIsFocused] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // 自动调整 textarea 高度
+  const adjustTextareaHeight = () => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto';
+      const scrollHeight = textarea.scrollHeight;
+      const maxHeight = 200; // 最大高度限制
+      textarea.style.height = Math.min(scrollHeight, maxHeight) + 'px';
+    }
+  };
+
+  // 当内容变化时调整高度
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [draft]);
 
   const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -51,8 +67,8 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
         </Button>
 
         {/* input box */}
-        <Input
-          ref={inputRef}
+        <Textarea
+          ref={textareaRef}
           value={draft}
           onValueChange={setDraft}
           onKeyPress={handleKeyPress}
@@ -60,12 +76,14 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
           onBlur={() => setIsFocused(false)}
           placeholder="Send a message"
           variant="flat"
-          className="flex-1"
+          className="flex-1 min-h-[24px] max-h-[200px]"
           classNames={{
-            input: "text-sm",
-            inputWrapper: "bg-transparent shadow-none border-none"
+            input: "text-sm resize-none",
+            inputWrapper: "bg-transparent shadow-none border-none p-0"
           }}
           aria-label="Message input"
+          minRows={1}
+          maxRows={8}
         />
 
         {/* right button group */}
