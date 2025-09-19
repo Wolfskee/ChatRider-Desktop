@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import type { Message } from '@/types/dialogsTypes';
 import { chatHistoryService, type ChatSession } from '@/services/chatHistoryService';
 
@@ -28,11 +29,23 @@ export function ChatProvider({ children }: ChatProviderProps) {
 
   // Load the most recent session on mount
   useEffect(() => {
-    const recentSession = chatHistoryService.getMostRecentSession();
-    if (recentSession) {
-      setCurrentSession(recentSession);
-      setMessages(recentSession.messages);
-    }
+    // 注释掉自动加载，每次打开都是空白状态
+    // try {
+    //   const recentSession = chatHistoryService.getMostRecentSession();
+    //   if (recentSession && Array.isArray(recentSession.messages)) {
+    //     setCurrentSession(recentSession);
+    //     setMessages(recentSession.messages);
+    //   }
+    // } catch (error) {
+    //   console.error('ChatContext: Error loading recent session:', error);
+    //   // Initialize with empty state on error
+    //   setCurrentSession(null);
+    //   setMessages([]);
+    // }
+    
+    // 始终以空白状态开始
+    setCurrentSession(null);
+    setMessages([]);
   }, []);
 
   // Auto-save session when messages change
@@ -78,45 +91,65 @@ export function ChatProvider({ children }: ChatProviderProps) {
   };
 
   const sendMessage = (content: string) => {
-    if (!content.trim()) return;
+    if (!content || !content.trim()) return;
 
-    const newMessage: Message = {
-      id: Date.now(),
-      type: 'user',
-      content: content.trim(),
-      timestamp: new Date()
-    };
-
-    const updatedMessages = [...messages, newMessage];
-    setMessages(updatedMessages);
-    setDraft('');
-
-    // Create session if it doesn't exist
-    if (!currentSession) {
-      const newSession = chatHistoryService.createSession(updatedMessages);
-      setCurrentSession(newSession);
-    } else {
-      // Update existing session
-      chatHistoryService.updateSession(currentSession.id, updatedMessages);
-    }
-
-    // Simulate AI response
-    setTimeout(() => {
-      const aiMessage: Message = {
-        id: Date.now() + 1,
-        type: 'assistant',
-        content: 'This is a simulated AI reply. In actual application, this will call the AI service.',
+    try {
+      const newMessage: Message = {
+        id: Date.now(),
+        type: 'user',
+        content: content.trim(),
         timestamp: new Date()
       };
 
-      const finalMessages = [...updatedMessages, aiMessage];
-      setMessages(finalMessages);
+      const updatedMessages = [...messages, newMessage];
+      setMessages(updatedMessages);
+      setDraft('');
 
-      // Update session with AI response
-      if (currentSession) {
-        chatHistoryService.updateSession(currentSession.id, finalMessages);
+      // Create session if it doesn't exist
+      if (!currentSession) {
+        try {
+          const newSession = chatHistoryService.createSession(updatedMessages);
+          setCurrentSession(newSession);
+        } catch (error) {
+          console.error('ChatContext: Error creating new session:', error);
+        }
+      } else {
+        // Update existing session
+        try {
+          chatHistoryService.updateSession(currentSession.id, updatedMessages);
+        } catch (error) {
+          console.error('ChatContext: Error updating session:', error);
+        }
       }
-    }, 1000);
+
+      // Simulate AI response
+      setTimeout(() => {
+        try {
+          const aiMessage: Message = {
+            id: Date.now() + 1,
+            type: 'assistant',
+            content: 'This is a simulated AI reply. In actual application, this will call the AI service.',
+            timestamp: new Date()
+          };
+
+          const finalMessages = [...updatedMessages, aiMessage];
+          setMessages(finalMessages);
+
+          // Update session with AI response
+          if (currentSession) {
+            try {
+              chatHistoryService.updateSession(currentSession.id, finalMessages);
+            } catch (error) {
+              console.error('ChatContext: Error updating session with AI response:', error);
+            }
+          }
+        } catch (error) {
+          console.error('ChatContext: Error creating AI response:', error);
+        }
+      }, 1000);
+    } catch (error) {
+      console.error('ChatContext: Error sending message:', error);
+    }
   };
 
   const isChatMode = messages.length > 0;

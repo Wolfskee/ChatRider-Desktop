@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 import NavigationBar from './NavigationBar';
 
 interface MainContentProps {

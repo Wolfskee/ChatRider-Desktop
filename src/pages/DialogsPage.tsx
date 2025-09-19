@@ -3,6 +3,7 @@ import Header from '@/features/dialogs/Header';
 import CardGrid from '@/features/dialogs/CardGrid';
 import ChatView from '@/features/dialogs/ChatView';
 import Composer from '@/features/dialogs/Composer';
+import ChatErrorBoundary from '@/components/ChatErrorBoundary';
 import { useChat } from '@/contexts/ChatContext';
 
 export default function DialogsPage() {
@@ -28,7 +29,9 @@ export default function DialogsPage() {
         {/* row 3: main area - switch according to the state */}
         <div className="flex-1 flex items-center justify-center px-4 py-8">
           {isChatMode ? (
-            <ChatView messages={messages} />
+            <ChatErrorBoundary>
+              <ChatView messages={messages} />
+            </ChatErrorBoundary>
           ) : (
             <CardGrid />
           )}
