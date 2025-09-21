@@ -53,7 +53,7 @@ export default function Sidebar() {
 
     const handleItemClick = (item: MenuItem) => {
         if (item.submenu && item.id !== 'dialogs') {
-            // 对于非Dialogs菜单，展开/收起下拉菜单
+            // for non-Dialogs menu, expand/collapse submenu
             const newOpenSubmenus = new Set(openSubmenus);
             if (newOpenSubmenus.has(item.id)) {
                 newOpenSubmenus.delete(item.id);
@@ -62,40 +62,40 @@ export default function Sidebar() {
             }
             setOpenSubmenus(newOpenSubmenus);
         } else if (item.id === 'dialogs') {
-            // 对于Dialogs菜单，同时导航到Chat页面和展开下拉菜单
+            // for Dialogs menu, navigate to Chat page and expand submenu
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
             }
-            // 同时展开下拉菜单
+            // expand submenu
             const newOpenSubmenus = new Set(openSubmenus);
             if (!newOpenSubmenus.has(item.id)) {
                 newOpenSubmenus.add(item.id);
             }
             setOpenSubmenus(newOpenSubmenus);
         } else {
-            // 对于其他菜单，直接导航并关闭所有下拉菜单
+            // for other menu, navigate and close all submenus
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
             }
-            // 关闭所有下拉菜单
+            // close all submenus
             setOpenSubmenus(new Set());
         }
     };
 
 
-    // 生成聊天历史记录子菜单
+    // generate chat history submenu
     const generateChatHistorySubmenu = (): SubMenuItem[] => {
         if (loading) {
             return [
-                { id: 'loading', label: '加载中...', icon: Clock, href: '#' }
+                { id: 'loading', label: 'Loading...', icon: Clock, href: '#' }
             ];
         }
         
         if (chatHistory.length === 0) {
             return [
-                { id: 'empty', label: '暂无聊天记录', icon: Clock, href: '#' }
+                { id: 'empty', label: 'No chat history', icon: Clock, href: '#' }
             ];
         }
         

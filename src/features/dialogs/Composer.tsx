@@ -1,6 +1,7 @@
 import { Button, Textarea } from '@heroui/react';
 import { Paperclip, Mic, Send } from 'lucide-react';
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import type { KeyboardEvent } from 'react';
 
 interface ComposerProps {
   draft: string;
@@ -12,18 +13,18 @@ export default function Composer({ draft, setDraft, onSend }: ComposerProps) {
   const [isFocused, setIsFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 自动调整 textarea 高度
+  // auto adjust textarea height
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
     if (textarea) {
       textarea.style.height = 'auto';
       const scrollHeight = textarea.scrollHeight;
-      const maxHeight = 200; // 最大高度限制
+      const maxHeight = 200; // max height limit
       textarea.style.height = Math.min(scrollHeight, maxHeight) + 'px';
     }
   };
 
-  // 当内容变化时调整高度
+  // when content changes, adjust height
   useEffect(() => {
     adjustTextareaHeight();
   }, [draft]);

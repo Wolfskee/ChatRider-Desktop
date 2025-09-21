@@ -10,9 +10,25 @@ interface ChatViewProps {
 export default function ChatView({ messages }: ChatViewProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Validate messages prop
+  if (!Array.isArray(messages)) {
+    console.error('ChatView: messages prop is not an array:', messages);
+    return (
+      <div className="w-full max-w-4xl mx-auto p-4">
+        <div className="text-center text-danger-500">
+          Message data format error
+        </div>
+      </div>
+    );
+  }
+
   // auto scroll to the bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    try {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } catch (error) {
+      console.error('ChatView: Error scrolling to bottom:', error);
+    }
   }, [messages]);
 
   return (
@@ -37,33 +53,68 @@ export default function ChatView({ messages }: ChatViewProps) {
 
         {/* message list */}
         <AnimatePresence>
-          {messages.map((message) => (
-            <motion.div
-              key={message.id}
-              initial={{ opacity: 0, scale: 0.98, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-               <div
-                 className={`max-w-[80%] ${
-                   message.type === 'user'
-                     ? 'bg-primary-500 text-white rounded-2xl rounded-br-md px-4 py-3'
-                     : 'bg-white border border-default-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm'
-                 }`}
-               >
-                 <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                   {message.content}
-                 </p>
-                 <p className={`text-xs mt-1 ${
-                   message.type === 'user' ? 'text-primary-100' : 'text-default-500'
-                 }`}>
-                   {message.timestamp.toLocaleTimeString()}
-                 </p>
-               </div>
-            </motion.div>
-          ))}
+          {messages.map((message) => {
+            // Validate message structure
+            if (!message || typeof message !== 'object') {
+              console.error('ChatView: Invalid message object:', message);
+              return null;
+            }
+
+            const { id, type, content, timestamp } = message;
+            
+            // Validate required fields
+            if (!id || !type || !content || !timestamp) {
+              console.error('ChatView: Message missing required fields:', message);
+              return null;
+            }
+
+            // Validate message type
+            if (type !== 'user' && type !== 'assistant') {
+              console.error('ChatView: Invalid message type:', type);
+              return null;
+            }
+
+            try {
+              return (
+                <motion.div
+                  key={id}
+                  initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className={`flex ${type === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[80%] ${
+                      type === 'user'
+                        ? 'bg-primary-500 text-white rounded-2xl rounded-br-md px-4 py-3'
+                        : 'bg-white border border-default-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm'
+                    }`}
+                  >
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                      {String(content)}
+                    </p>
+                    <p className={`text-xs mt-1 ${
+                      type === 'user' ? 'text-primary-100' : 'text-default-500'
+                    }`}>
+                      {timestamp instanceof Date 
+                        ? timestamp.toLocaleTimeString() 
+                        : new Date(timestamp).toLocaleTimeString()}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            } catch (error) {
+              console.error('ChatView: Error rendering message:', error, message);
+              return (
+                <div key={id} className="flex justify-center">
+                  <div className="bg-danger-50 border border-danger-200 rounded px-4 py-2 text-danger-600 text-sm">
+                    Message rendering error
+                  </div>
+                </div>
+              );
+            }
+          })}
         </AnimatePresence>
 
 
