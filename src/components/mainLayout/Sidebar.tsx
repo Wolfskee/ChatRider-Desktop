@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
+import { useChatHistory } from '@/hooks/useChatHistory';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -48,9 +49,11 @@ export default function Sidebar() {
     const [openSubmenus, setOpenSubmenus] = useState(new Set());
     const [activeItem, setActiveItem] = useState<string>('home');
     const navigate = useNavigate();
+    const { chatHistory, loading } = useChatHistory();
 
     const handleItemClick = (item: MenuItem) => {
-        if (item.submenu) {
+        if (item.submenu && item.id !== 'dialogs') {
+            // for non-Dialogs menu, expand/collapse submenu
             const newOpenSubmenus = new Set(openSubmenus);
             if (newOpenSubmenus.has(item.id)) {
                 newOpenSubmenus.delete(item.id);
@@ -58,14 +61,51 @@ export default function Sidebar() {
                 newOpenSubmenus.add(item.id);
             }
             setOpenSubmenus(newOpenSubmenus);
-        } else {
+        } else if (item.id === 'dialogs') {
+            // for Dialogs menu, navigate to Chat page and expand submenu
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
             }
+            // expand submenu
+            const newOpenSubmenus = new Set(openSubmenus);
+            if (!newOpenSubmenus.has(item.id)) {
+                newOpenSubmenus.add(item.id);
+            }
+            setOpenSubmenus(newOpenSubmenus);
+        } else {
+            // for other menu, navigate and close all submenus
+            setActiveItem(item.id);
+            if (item.href) {
+                handleNavigation(item.href);
+            }
+            // close all submenus
+            setOpenSubmenus(new Set());
         }
     };
 
+
+    // generate chat history submenu
+    const generateChatHistorySubmenu = (): SubMenuItem[] => {
+        if (loading) {
+            return [
+                { id: 'loading', label: 'Loading...', icon: Clock, href: '#' }
+            ];
+        }
+        
+        if (chatHistory.length === 0) {
+            return [
+                { id: 'empty', label: 'No chat history', icon: Clock, href: '#' }
+            ];
+        }
+        
+        return chatHistory.map((history) => ({
+            id: `history-${history.id}`,
+            label: history.title,
+            icon: Clock,
+            href: `/dialogs?history=${history.id}`
+        }));
+    };
 
     // Menu items with nested structure
     const menuItems: MenuItem[] = [
@@ -130,7 +170,8 @@ export default function Sidebar() {
             label: 'Dialogs',
             icon: MessageCircleMore,
             href: '/dialogs',
-            isPopover: false,
+            isPopover: true,
+            submenu: generateChatHistorySubmenu()
         },
         {
             id: 'settings',
@@ -189,6 +230,10 @@ export default function Sidebar() {
     };
 
     const handleSubItemClick = (subItem: SubMenuItem) => {
+        // 如果是空状态或加载状态，不进行导航
+        if (subItem.id === 'empty' || subItem.id === 'loading' || subItem.href === '#') {
+            return;
+        }
         handleNavigation(subItem.href);
         setActiveItem(subItem.id);
     };
@@ -269,7 +314,7 @@ export default function Sidebar() {
                                     {!isCollapsed && (
                                         <>
                                             <span className="text-default-700 flex-1 text-left">{item.label}</span>
-                                            {hasSubmenu && (
+                                            {hasSubmenu && item.id === 'dialogs' && (
                                                 <ChevronRight
                                                     size={16}
                                                     className={`text-default-400 transition-transform duration-200 ${isSubmenuOpen ? 'rotate-90' : ''

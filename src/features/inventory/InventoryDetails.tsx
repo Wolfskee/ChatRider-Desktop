@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, {useEffect, useState} from 'react';
+import {useLocation, useNavigate} from 'react-router-dom';
+import {mockInventoryService} from "@/services/mokeInventoryDataService.ts";
 import {
   Button,
-  Switch,
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-  Pagination,
   Card,
   CardBody,
   Divider,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
 } from '@heroui/react';
 
 interface StockLevel {
@@ -65,20 +65,31 @@ export default function InventoryDetails() {
   const location = useLocation();
   const navigate = useNavigate();
   const existItem = location.state?.existItem;
+  // console.log('exitItem', existItem);
   const isNewItem = !existItem;
-  
+
   // 如果是新增项目，使用默认值；否则使用传入的数据
-  const [itemName, setItemName] = useState(existItem?.name || '');
+  const [itemName, setItemName] = useState(existItem?.productInfo?.name || '');
   const [sku, setSku] = useState(existItem?.sku || '');
   const [images, setImages] = useState(existItem?.images || ['/placeholder-image.jpg']);
   const [stockMetrics, setStockMetrics] = useState(existItem?.stockMetrics || {
-    onHand: 0,
-    allocated: 0,
-    available: 0,
-    onOrder: 0,
-    safetyStock: 0
+    onHand: 1,
+    allocated: 2,
+    available: 1,
+    onOrder: 3,
+    safetyStock: 8
   });
-  const [stockLevels, setStockLevels] = useState(existItem?.stockLevels || []);
+  const [stockLevels, setStockLevels] = useState<StockLevel[]>(existItem?.stockLevels || (isNewItem ? [] : [{
+    location: 'Winnipeg',
+    id: 'example-id-1',
+    quantity: 11,
+    date: '2025-08-10'
+  }, {
+    location: 'Toronto',
+    id: 'example-id-2',
+    quantity: 13,
+    date: '2025-08-11'
+  }]));
   const [productInfo, setProductInfo] = useState(existItem?.productInfo || {
     category: '',
     brand: '',
@@ -86,14 +97,42 @@ export default function InventoryDetails() {
     dimensions: '',
     cost: 0,
     price: 0,
-    suppliers: []
+    suppliers: ['']
   });
-  const [stockLedger, setStockLedger] = useState(existItem?.stockLedger || []);
+
+  const [stockLedger, setStockLedger] = useState<StockLedgerEntry[]>(existItem?.stockLedger || (isNewItem ? [] : [
+    {
+      date: '2025-08-11',
+      type: 'Order',
+      reference: 'reference-example-1',
+      name: 'ledger-example-1',
+      quantity: 22,
+    },
+    {
+      date: '2025-08-13',
+      type: 'Adjustment',
+      reference: 'reference-example-2',
+      name: 'ledger-example-2',
+      quantity: 24,
+    },
+    {
+      date: '2025-08-14',
+      type: 'Receipt',
+      reference: 'reference-example-3',
+      name: 'ledger-example-3',
+      quantity: 20,
+    },
+  ]));
   const [totalPages] = useState(10);
-  
+
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isEditMode, setIsEditMode] = useState(isNewItem); // 新增项目默认为编辑模式
   const [currentPage, setCurrentPage] = useState(1);
+  const [savingStatus, setSavingStatus] = useState<'saving' | 'fail' | 'success' | 'free'>('free');
+
+  useEffect(() => {
+    console.log('Current saving status: ', savingStatus);
+  }, [savingStatus]);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % images.length);
@@ -116,6 +155,47 @@ export default function InventoryDetails() {
     }
   };
 
+  const handleSaveInventory = async () => {
+    setSavingStatus('saving');
+
+    try {
+      let result = undefined;
+      if (isNewItem) {
+        result = await mockInventoryService.createInventory(productInfo);
+      } else {
+        result = await mockInventoryService.updateInventory(productInfo.id, productInfo);
+      }
+
+      if (result) {
+        setSavingStatus('success');
+      } else {
+        setSavingStatus('fail');
+      }
+    } catch (error) {
+      console.log('Fail to create/update inventory: ', error);
+      setSavingStatus('fail');
+    } finally {
+      setIsEditMode(!isEditMode);
+      setTimeout(() => {
+        setSavingStatus('free');
+      }, 2000);
+    }
+  }
+
+  const getSavedMessage = () => {
+    if (savingStatus === 'success' && isNewItem) {
+      return 'New inventory created successfully!';
+    } else if (savingStatus === 'fail' && isNewItem) {
+      return 'Failed to save inventory. Please try again.';
+    } else if (savingStatus === 'success' && !isNewItem) {
+      return 'Inventory Updated Successfully!';
+    } else if (savingStatus === 'fail' && !isNewItem) {
+      return 'Failed to update inventory. Please try again.';
+    }
+
+    return 'Unknown status, contact administrator please.';
+  }
+
   return (
     <div className="p-6 space-y-6">
       {/* First Row: Back + Item Name + Edit Switcher + Print + Export */}
@@ -136,16 +216,17 @@ export default function InventoryDetails() {
             <p className="text-gray-600">SKU: {sku || 'Auto-generated'}</p>
           </div>
         </div>
-        
+
         <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Edit</span>
-            <Switch
-              isSelected={isEditMode}
-              onValueChange={setIsEditMode}
-              color="primary"
-            />
-          </div>
+          {!isNewItem &&
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-600">Edit</span>
+              <Switch
+                isSelected={isEditMode}
+                onValueChange={setIsEditMode}
+                color="primary"
+              />
+            </div>}
           {!isNewItem && (
             <>
               <Button color="primary" variant="solid">
@@ -156,10 +237,32 @@ export default function InventoryDetails() {
               </Button>
             </>
           )}
-          {isNewItem && (
-            <Button color="success" variant="solid">
+          {(isNewItem || isEditMode) && (
+            <Button color="success" variant="solid" onPress={handleSaveInventory}>
               Save Item
             </Button>
+          )}
+
+          {/* Save Message */}
+          {(savingStatus === 'success' || savingStatus === 'fail') && (
+            <div className={`p-4 rounded-lg ${
+              savingStatus === 'success'
+                ? 'bg-green-100 text-green-800 border border-green-200'
+                : 'bg-red-100 text-red-800 border border-red-200'
+            }`}>
+              <div className="flex items-center gap-2">
+                {savingStatus === 'success' ? (
+                  <div className="w-4 h-4 bg-green-500 rounded-full flex items-center justify-center">
+                    <span className="text-white text-xs">✓</span>
+                  </div>
+                ) : (
+                  <div className="w-4 h-4 bg-red-500 rounded-full flex items-center justify-center">
+                    <span className="text-white text-xs">✗</span>
+                  </div>
+                )}
+                <span className="font-medium">{getSavedMessage()}</span>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -175,7 +278,8 @@ export default function InventoryDetails() {
               className="w-full h-64 object-cover rounded-lg bg-gray-200"
             />
             {!isNewItem && images.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-2 bg-white bg-opacity-90 px-3 py-1 rounded-full">
+              <div
+                className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-2 bg-white bg-opacity-90 px-3 py-1 rounded-full">
                 <Button
                   size="sm"
                   variant="light"
@@ -278,93 +382,117 @@ export default function InventoryDetails() {
         <Card>
           <CardBody>
             <h3 className="text-lg font-semibold mb-4">Product Information</h3>
-                          <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Category:</span>
-                  {isEditMode ? (
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                {isNewItem && (
+                  <>
+                    <span className="text-gray-600">Name:</span>
                     <input
                       type="text"
-                      value={productInfo.category}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, category: e.target.value }))}
+                      value={productInfo.name}
+                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({...prev, name: e.target.value}))}
                       className="border rounded px-2 py-1 text-right"
                     />
-                  ) : (
-                    <span className="font-medium">{productInfo.category}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Brand:</span>
-                  {isEditMode ? (
-                    <input
-                      type="text"
-                      value={productInfo.brand}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, brand: e.target.value }))}
-                      className="border rounded px-2 py-1 text-right"
-                    />
-                  ) : (
-                    <span className="font-medium">{productInfo.brand}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Unit:</span>
-                  {isEditMode ? (
-                    <input
-                      type="text"
-                      value={productInfo.unit}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, unit: e.target.value }))}
-                      className="border rounded px-2 py-1 text-right"
-                    />
-                  ) : (
-                    <span className="font-medium">{productInfo.unit}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Dimensions:</span>
-                  {isEditMode ? (
-                    <input
-                      type="text"
-                      value={productInfo.dimensions}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, dimensions: e.target.value }))}
-                      className="border rounded px-2 py-1 text-right"
-                    />
-                  ) : (
-                    <span className="font-medium">{productInfo.dimensions}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Cost:</span>
-                  {isEditMode ? (
-                    <input
-                      type="number"
-                      value={productInfo.cost}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, cost: parseFloat(e.target.value) || 0 }))}
-                      className="border rounded px-2 py-1 text-right"
-                    />
-                  ) : (
-                    <span className="font-medium">${productInfo.cost}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Price:</span>
-                  {isEditMode ? (
-                    <input
-                      type="number"
-                      value={productInfo.price}
-                      onChange={(e) => setProductInfo((prev: ProductInfo) => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                      className="border rounded px-2 py-1 text-right"
-                    />
-                  ) : (
-                    <span className="font-medium">${productInfo.price}</span>
-                  )}
-                </div>
-              <Divider />
+                  </>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Category:</span>
+                {isEditMode ? (
+                  <input
+                    type="text"
+                    value={productInfo.category}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({...prev, category: e.target.value}))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">{productInfo.category}</span>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Brand:</span>
+                {isEditMode ? (
+                  <input
+                    type="text"
+                    value={productInfo.brand}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({...prev, brand: e.target.value}))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">{productInfo.brand}</span>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Unit:</span>
+                {isEditMode ? (
+                  <input
+                    type="text"
+                    value={productInfo.unit}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({...prev, unit: e.target.value}))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">{productInfo.unit}</span>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Dimensions:</span>
+                {isEditMode ? (
+                  <input
+                    type="text"
+                    value={productInfo.dimensions}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({...prev, dimensions: e.target.value}))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">{productInfo.dimensions}</span>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Cost:</span>
+                {isEditMode ? (
+                  <input
+                    type="number"
+                    value={productInfo.cost}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({
+                      ...prev,
+                      cost: parseFloat(e.target.value) || 0
+                    }))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">${productInfo.cost}</span>
+                )}
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Price:</span>
+                {isEditMode ? (
+                  <input
+                    type="number"
+                    value={productInfo.price}
+                    onChange={(e) => setProductInfo((prev: ProductInfo) => ({
+                      ...prev,
+                      price: parseFloat(e.target.value) || 0
+                    }))}
+                    className="border rounded px-2 py-1 text-right"
+                  />
+                ) : (
+                  <span className="font-medium">${productInfo.price}</span>
+                )}
+              </div>
+              <Divider/>
               <div className="space-y-2">
                 <span className="text-gray-600">Suppliers:</span>
                 {productInfo.suppliers.map((supplier: any, index: number) => (
                   <div key={index} className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <span className="text-blue-600 cursor-pointer">+</span>
-                      <span className="font-medium">{supplier.name}</span>
+                      <span onClick={() => {
+                        setProductInfo({
+                          ...productInfo,
+                          suppliers: productInfo.suppliers.slice(index, 0, '')
+                        })
+                      }} className="text-blue-600 cursor-pointer">+</span>
+                      <span className="font-medium">{supplier}</span>
                     </div>
                     <Button
                       size="sm"
@@ -438,21 +566,21 @@ export default function InventoryDetails() {
       {/* Fourth Row: Pagination - Only show for existing items */}
       {!isNewItem && (
         <div className="flex items-center justify-center space-x-4">
-          <Button 
-            color="default" 
+          <Button
+            color="default"
             variant="bordered"
             disabled={currentPage === 1}
             onPress={() => setCurrentPage(prev => Math.max(1, prev - 1))}
           >
             Previous
           </Button>
-          
+
           <span className="text-gray-600">
             Page {currentPage} of {totalPages}
           </span>
-          
-          <Button 
-            color="default" 
+
+          <Button
+            color="default"
             variant="bordered"
             disabled={currentPage === totalPages}
             onPress={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
