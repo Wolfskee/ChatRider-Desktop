@@ -52,23 +52,23 @@ export default function OrdersTable() {
   useEffect(() => {
     setLoading(true);
     
-    // 优先使用模拟数据，如果需要真实API，可以切换到 fetcher('/api/orders')
+    // use mock data if you want to use real data, you can switch to fetcher('/api/orders')
     const loadOrders = async () => {
       try {
-        // 使用模拟数据
+        // use mock data
         const data = await mockOrdersService.getAllOrders();
-        console.log('模拟订单数据:', data);
+        console.log('mock order data:', data);
         setOrders(data);
         setLoading(false);
       } catch (error) {
-        console.error('加载订单数据失败:', error);
-        // 如果模拟数据失败，尝试使用真实API
+        console.error('load order data failed:', error);
+        // if mock data fails, try to use real API
         try {
           const realData = await fetcher('/api/orders');
-          console.log('后端返回数据:', realData);
+          console.log('backend returned data:', realData);
           setOrders(realData);
         } catch (apiError) {
-          console.error('API调用失败:', apiError);
+          console.error('API call failed:', apiError);
           setOrders([]);
         }
         setLoading(false);
@@ -139,7 +139,7 @@ export default function OrdersTable() {
 
   const pages = Math.ceil(filteredOrders.length / rowsPerPage) || 1;
 
-  // Handle delete selected orders
+  // handle delete selected orders
   const handleDeleteSelected = async () => {
     const selectedCount = selectedKeys === 'all' ? filteredOrders.length : selectedKeys.size;
     
@@ -160,12 +160,12 @@ export default function OrdersTable() {
     setDeleting(true);
     try {
       if (selectedKeys === 'all') {
-        // Delete all filtered orders
+        // delete all filtered orders
         for (const order of filteredOrders) {
           await mockOrdersService.deleteOrder(order.id);
         }
       } else {
-        // Delete selected orders
+        // delete selected orders
         for (const orderId of selectedKeys) {
           const order = orders.find(o => o.id.toString() === orderId);
           if (order) {
@@ -174,7 +174,7 @@ export default function OrdersTable() {
         }
       }
 
-      // Refresh orders data
+      // refresh orders data
       const updatedData = await mockOrdersService.getAllOrders();
       setOrders(updatedData);
       

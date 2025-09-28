@@ -10,7 +10,7 @@ import {
     Cable,
     FileBox,
     MessageCircleMore,
-    Notebook, Database, LayoutList
+    Notebook, Database, LayoutList, Folder
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
@@ -142,6 +142,13 @@ export default function Sidebar() {
             label: 'Appointments',
             icon: Clock,
             href: '/appointments',
+            isPopover: false,
+        },
+        {
+            id: 'project',
+            label: 'Project',
+            icon: Folder,
+            href: '/project',
             isPopover: false,
         },
         {
