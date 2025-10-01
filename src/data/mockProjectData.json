@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "projectName": "Project1",
+    "leader": "Leader1",
+    "priority": "High",
+    "startDate": "2025-07-01",
+    "dueDate": "2025-10-25",
+    "budget": 4000,
+    "status": "Active",
+    "description": "Main development project"
+  },
+  {
+    "id": 2,
+    "projectName": "Project2",
+    "leader": "Leader1",
+    "priority": "Moderate",
+    "startDate": "2025-07-01",
+    "dueDate": "2025-10-25",
+    "budget": 4000,
+    "status": "To Do",
+    "description": "Secondary project"
+  },
+  {
+    "id": 3,
+    "projectName": "Project3",
+    "leader": "Leader1",
+    "priority": "Low",
+    "startDate": "2025-07-01",
+    "dueDate": "2025-07-25",
+    "budget": 4000,
+    "status": "Overdue",
+    "description": "Low priority project"
+  },
+  {
+    "id": 4,
+    "projectName": "Mobile App Development",
+    "leader": "Alice Johnson",
+    "priority": "High",
+    "startDate": "2025-01-15",
+    "dueDate": "2025-06-30",
+    "budget": 15000,
+    "status": "Active",
+    "description": "iOS and Android app development"
+  },
+  {
+    "id": 5,
+    "projectName": "Website Redesign",
+    "leader": "Bob Smith",
+    "priority": "Moderate",
+    "startDate": "2025-02-01",
+    "dueDate": "2025-05-15",
+    "budget": 8000,
+    "status": "Active",
+    "description": "Complete website redesign"
+  },
+  {
+    "id": 6,
+    "projectName": "Database Migration",
+    "leader": "Carol Davis",
+    "priority": "High",
+    "startDate": "2025-01-01",
+    "dueDate": "2025-03-31",
+    "budget": 12000,
+    "status": "Completed",
+    "description": "Migrate to new database system"
+  },
+  {
+    "id": 7,
+    "projectName": "Security Audit",
+    "leader": "David Wilson",
+    "priority": "High",
+    "startDate": "2025-01-10",
+    "dueDate": "2025-02-28",
+    "budget": 5000,
+    "status": "To Do",
+    "description": "Comprehensive security audit"
+  },
+  {
+    "id": 8,
+    "projectName": "API Integration",
+    "leader": "Eva Brown",
+    "priority": "Moderate",
+    "startDate": "2025-02-15",
+    "dueDate": "2025-04-30",
+    "budget": 6000,
+    "status": "Active",
+    "description": "Third-party API integration"
+  },
+  {
+    "id": 9,
+    "projectName": "Performance Optimization",
+    "leader": "Frank Miller",
+    "priority": "Low",
+    "startDate": "2025-01-20",
+    "dueDate": "2025-03-15",
+    "budget": 3000,
+    "status": "Completed",
+    "description": "System performance improvements"
+  },
+  {
+    "id": 10,
+    "projectName": "User Training Program",
+    "leader": "Grace Lee",
+    "priority": "Low",
+    "startDate": "2025-03-01",
+    "dueDate": "2025-04-15",
+    "budget": 2500,
+    "status": "To Do",
+    "description": "User training and documentation"
+  }
+]
