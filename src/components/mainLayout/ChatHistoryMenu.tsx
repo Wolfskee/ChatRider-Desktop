@@ -8,20 +8,48 @@ interface ChatHistoryMenuProps {
   isCollapsed: boolean;
   onNewChat: () => void;
   onSelectSession: (sessionId: string) => void;
+  onDeleteSession?: (sessionId: string) => void;
 }
 
-export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSession }: ChatHistoryMenuProps) {
+export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSession, onDeleteSession }: ChatHistoryMenuProps) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Load sessions from storage
+  // Load sessions from backend
+  const loadSessions = async () => {
+    setLoading(true);
+    try {
+      // 首先尝试从后端获取会话列表
+      const backendSessions = await chatHistoryService.getBackendSessions();
+      console.log('Backend sessions:', backendSessions);
+      
+      if (backendSessions.length > 0) {
+        // 转换后端会话格式为前端格式
+        const frontendSessions = backendSessions.map(session => 
+          chatHistoryService.convertBackendSessionToFrontend(session)
+        );
+        console.log('Frontend sessions from backend:', frontendSessions);
+        setSessions(frontendSessions);
+      } else {
+        // 如果后端没有会话，从本地存储加载
+        const localSessions = chatHistoryService.getAllSessions();
+        console.log('Local sessions:', localSessions);
+        setSessions(localSessions);
+      }
+    } catch (error) {
+      console.error('Error loading sessions from backend:', error);
+      // 如果后端调用失败，从本地存储加载
+      const localSessions = chatHistoryService.getAllSessions();
+      console.log('Local sessions (fallback):', localSessions);
+      setSessions(localSessions);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const loadSessions = () => {
-      const allSessions = chatHistoryService.getAllSessions();
-      setSessions(allSessions);
-    };
-    
     loadSessions();
     
     // Listen for storage changes (when sessions are updated in other tabs)
@@ -31,8 +59,19 @@ export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSessio
       }
     };
     
+    // Listen for custom refresh event
+    const handleRefreshSessions = () => {
+      console.log('Received refreshSessions event');
+      loadSessions();
+    };
+    
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('refreshSessions', handleRefreshSessions);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('refreshSessions', handleRefreshSessions);
+    };
   }, []);
 
   const handleNewChat = () => {
@@ -98,7 +137,11 @@ export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSessio
           New Chat
         </DropdownItem>
         
-        {sessions.length > 0 ? (
+        {loading ? (
+          <DropdownItem key="loading" isDisabled>
+            <span className="text-default-400 text-sm">Loading sessions...</span>
+          </DropdownItem>
+        ) : sessions.length > 0 ? (
           <>
             <Divider />
             {sessions.slice(0, 10).map((session) => (
@@ -120,9 +163,14 @@ export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSessio
                   variant="light"
                   color="danger"
                   onPress={() => {
-                    if (window.confirm('Are you sure you want to delete this chat session?')) {
-                      chatHistoryService.deleteSession(session.id);
-                      setSessions(prev => prev.filter(s => s.id !== session.id));
+                    if (window.confirm(`Are you sure you want to delete "${session.title}"?`)) {
+                      if (onDeleteSession) {
+                        onDeleteSession(session.id);
+                      } else {
+                        // 回退到本地删除
+                        chatHistoryService.deleteSession(session.id);
+                        setSessions(prev => prev.filter(s => s.id !== session.id));
+                      }
                     }
                   }}
                   className="opacity-0 group-hover:opacity-100 transition-opacity"
