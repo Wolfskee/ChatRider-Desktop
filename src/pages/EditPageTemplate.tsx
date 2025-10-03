@@ -65,6 +65,78 @@ export default function EditPageTemplate({
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isEditable, setIsEditable] = useState(true);
   const [tabKey, setTabKey] = useState('contacts');
+  const [currentEntityIndex, setCurrentEntityIndex] = useState(0);
+  const [allEntities, setAllEntities] = useState<any[]>([]);
+
+  // Load all entities and initialize current entity
+  useEffect(() => {
+    const loadAllEntities = async () => {
+      try {
+        let apiUrl = '';
+        if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+          apiUrl = '/api/clients';
+        } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
+          apiUrl = '/api/supplier';
+        }
+        
+        if (apiUrl) {
+          const entities = await fetcher(apiUrl);
+          const rawEntities = Array.isArray(entities[0]) ? entities[0] : entities;
+          
+          // Map entities based on type
+          const mappedEntities = rawEntities.map((entity: any) => {
+            if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+              return {
+                id: entity.id,
+                name: entity.client_name,
+                email: entity.email,
+                phone: entity.contact_number,
+                userType: entity.user_type,
+                street: entity.address_street,
+                city: entity.address_city,
+                province: entity.address_province,
+                zip: entity.address_postalcode,
+                country: entity.address_country,
+                website: entity.website,
+                tags: entity.tags,
+                lastContactDate: entity.updated_at,
+                creationDate: entity.created_at,
+              };
+            } else {
+              return {
+                id: entity.id,
+                name: entity.supplier_name || entity.name,
+                email: entity.email,
+                phone: entity.contact_number,
+                userType: entity.supplier_type === 'Company' ? 'company' : 'person',
+                street: entity.address_street,
+                city: entity.address_city,
+                province: entity.address_province,
+                zip: entity.address_postalcode,
+                country: entity.address_country,
+                website: entity.website,
+                tags: entity.tags,
+                lastContactDate: entity.updated_at,
+                creationDate: entity.created_at,
+              };
+            }
+          });
+          
+          setAllEntities(mappedEntities);
+          
+          if (id) {
+            // Find current entity index
+            const currentIndex = mappedEntities.findIndex(e => e.id.toString() === id);
+            setCurrentEntityIndex(currentIndex >= 0 ? currentIndex : 0);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load entities:', error);
+      }
+    };
+
+    loadAllEntities();
+  }, [id, location.pathname]);
 
   // 自动根据 id 和路径 fetch 数据
   useEffect(() => {
@@ -130,6 +202,50 @@ export default function EditPageTemplate({
   // 标签删除
   const handleRemoveTag = (tag: string) => {
     setData((c) => ({ ...c, tags: c.tags.filter((t) => t !== tag) }));
+  };
+
+  // Function to switch to next entity
+  const handleNextEntity = () => {
+    if (currentEntityIndex < allEntities.length - 1) {
+      const nextIndex = currentEntityIndex + 1;
+      const nextEntity = allEntities[nextIndex];
+      setCurrentEntityIndex(nextIndex);
+      
+      // Update data with next entity
+      setData({
+        ...nextEntity,
+        avatar: data.avatar, // Keep current avatar
+      });
+      
+      // Navigate to next entity
+      if (location.pathname.startsWith('/edit-client')) {
+        navigate(`/edit-client/${nextEntity.id}`, { state: { existClient: nextEntity } });
+      } else if (location.pathname.startsWith('/edit-supplier')) {
+        navigate(`/edit-supplier/${nextEntity.id}`, { state: { existSupplier: nextEntity } });
+      }
+    }
+  };
+
+  // Function to switch to previous entity
+  const handlePreviousEntity = () => {
+    if (currentEntityIndex > 0) {
+      const prevIndex = currentEntityIndex - 1;
+      const prevEntity = allEntities[prevIndex];
+      setCurrentEntityIndex(prevIndex);
+      
+      // Update data with previous entity
+      setData({
+        ...prevEntity,
+        avatar: data.avatar, // Keep current avatar
+      });
+      
+      // Navigate to previous entity
+      if (location.pathname.startsWith('/edit-client')) {
+        navigate(`/edit-client/${prevEntity.id}`, { state: { existClient: prevEntity } });
+      } else if (location.pathname.startsWith('/edit-supplier')) {
+        navigate(`/edit-supplier/${prevEntity.id}`, { state: { existSupplier: prevEntity } });
+      }
+    }
   };
 
   // 保存
@@ -454,11 +570,32 @@ export default function EditPageTemplate({
         </Button>
       </div>
 
-      {/* footer 最底部 */}
-      <div className="flex flex-row justify-between px-8 pb-4 mt-4">
-        <Button color="default" variant="bordered">Previous</Button>
-        <Button color="default" variant="bordered">Next</Button>
-      </div>
+      {/* footer 最底部 - Entity Navigation */}
+      {id && allEntities.length > 0 && (
+        <div className="flex items-center justify-center space-x-4 px-8 pb-4 mt-4">
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentEntityIndex === 0}
+            onPress={handlePreviousEntity}
+          >
+            Previous {location.pathname.startsWith('/edit-client') ? 'Client' : 'Supplier'}
+          </Button>
+          
+          <span className="text-gray-600">
+            {location.pathname.startsWith('/edit-client') ? 'Client' : 'Supplier'} {currentEntityIndex + 1} of {allEntities.length}
+          </span>
+          
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentEntityIndex === allEntities.length - 1}
+            onPress={handleNextEntity}
+          >
+            Next {location.pathname.startsWith('/edit-client') ? 'Client' : 'Supplier'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

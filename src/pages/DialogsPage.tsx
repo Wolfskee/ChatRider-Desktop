@@ -7,7 +7,9 @@ import ChatErrorBoundary from '@/components/ChatErrorBoundary';
 import { useChat } from '@/contexts/ChatContext';
 
 export default function DialogsPage() {
-  const { messages, draft, setDraft, sendMessage, isChatMode } = useChat();
+  const { messages, draft, setDraft, sendMessage, isChatMode, isLoading } = useChat();
+  
+  console.log('DialogsPage render - isChatMode:', isChatMode, 'messages length:', messages.length);
 
   const handleSendMessage = () => {
     if (draft.trim()) {
@@ -30,7 +32,7 @@ export default function DialogsPage() {
         <div className="flex-1 flex items-center justify-center px-4 py-8">
           {isChatMode ? (
             <ChatErrorBoundary>
-              <ChatView messages={messages} />
+              <ChatView messages={messages} isLoading={isLoading} />
             </ChatErrorBoundary>
           ) : (
             <CardGrid />

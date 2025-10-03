@@ -10,11 +10,12 @@ import {
     Cable,
     FileBox,
     MessageCircleMore,
-    Notebook, Database, LayoutList, Folder
+    Notebook, Database, LayoutList, Folder, Trash2
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
-import { useChatHistory } from '@/hooks/useChatHistory';
+import { useChat } from '@/contexts/ChatContext';
+import { chatHistoryService } from '@/services/chatHistoryService';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -49,7 +50,41 @@ export default function Sidebar() {
     const [openSubmenus, setOpenSubmenus] = useState(new Set());
     const [activeItem, setActiveItem] = useState<string>('home');
     const navigate = useNavigate();
-    const { chatHistory, loading } = useChatHistory();
+    const { deleteSession, loadSession, clearSession } = useChat();
+    const [sessions, setSessions] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    // Load sessions function
+    const loadSessions = async () => {
+        setLoading(true);
+        try {
+            // 首先尝试从后端获取会话列表
+            const backendSessions = await chatHistoryService.getBackendSessions();
+            console.log('Backend sessions loaded:', backendSessions);
+            
+            if (backendSessions.length > 0) {
+                // 转换后端会话格式为前端格式
+                const frontendSessions = backendSessions.map(session => 
+                    chatHistoryService.convertBackendSessionToFrontend(session)
+                );
+                setSessions(frontendSessions);
+                console.log('Using backend sessions:', frontendSessions);
+            } else {
+                // 如果后端没有会话，清空本地存储并设置空列表
+                console.log('No backend sessions found, clearing local storage');
+                chatHistoryService.deleteAllLocalSessions();
+                setSessions([]);
+            }
+        } catch (error) {
+            console.error('Error loading sessions from backend:', error);
+            // 如果后端调用失败，从本地存储加载
+            const localSessions = chatHistoryService.getAllSessions();
+            setSessions(localSessions);
+            console.log('Using local sessions as fallback:', localSessions);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleItemClick = (item: MenuItem) => {
         if (item.submenu && item.id !== 'dialogs') {
@@ -62,7 +97,8 @@ export default function Sidebar() {
             }
             setOpenSubmenus(newOpenSubmenus);
         } else if (item.id === 'dialogs') {
-            // for Dialogs menu, navigate to Chat page and expand submenu
+            // for Dialogs menu, clear session, navigate to Chat page and expand submenu
+            clearSession(); // 清空会话状态，显示 CardGrid
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
@@ -93,17 +129,17 @@ export default function Sidebar() {
             ];
         }
         
-        if (chatHistory.length === 0) {
+        if (sessions.length === 0) {
             return [
                 { id: 'empty', label: 'No chat history', icon: Clock, href: '#' }
             ];
         }
         
-        return chatHistory.map((history) => ({
-            id: `history-${history.id}`,
-            label: history.title,
+        return sessions.map((session) => ({
+            id: `history-${session.id}`,
+            label: session.title,
             icon: Clock,
-            href: `/dialogs?history=${history.id}`
+            href: `/dialogs?history=${session.id}`
         }));
     };
 
@@ -226,6 +262,32 @@ export default function Sidebar() {
         return () => window.removeEventListener('resize', handleResize);
     }, [windowWidth]);
 
+    // Load sessions on mount and listen for refresh events
+    useEffect(() => {
+        loadSessions();
+        
+        // Listen for storage changes (when sessions are updated in other tabs)
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'chatSessions') {
+                loadSessions();
+            }
+        };
+        
+        // Listen for custom refresh event
+        const handleRefreshSessions = () => {
+            console.log('Sidebar: Received refreshSessions event');
+            loadSessions();
+        };
+        
+        window.addEventListener('storage', handleStorageChange);
+        window.addEventListener('refreshSessions', handleRefreshSessions);
+        
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            window.removeEventListener('refreshSessions', handleRefreshSessions);
+        };
+    }, []);
+
     const toggleSidebar = (): void => {
         setIsCollapsed(!isCollapsed);
     };
@@ -236,13 +298,26 @@ export default function Sidebar() {
         navigate(href);
     };
 
-    const handleSubItemClick = (subItem: SubMenuItem) => {
+    const handleSubItemClick = async (subItem: SubMenuItem) => {
         // 如果是空状态或加载状态，不进行导航
         if (subItem.id === 'empty' || subItem.id === 'loading' || subItem.href === '#') {
             return;
         }
-        handleNavigation(subItem.href);
-        setActiveItem(subItem.id);
+        
+        // 如果是聊天历史项，加载会话
+        if (subItem.id.startsWith('history-')) {
+            const sessionId = subItem.id.replace('history-', '');
+            try {
+                await loadSession(sessionId);
+                handleNavigation('/dialogs');
+                setActiveItem(subItem.id);
+            } catch (error) {
+                console.error('Error loading session:', error);
+            }
+        } else {
+            handleNavigation(subItem.href);
+            setActiveItem(subItem.id);
+        }
     };
 
     return (
@@ -340,19 +415,46 @@ export default function Sidebar() {
                                 >
                                     {item.submenu.map((subItem: SubMenuItem) => {
                                         const SubIcon = subItem.icon;
+                                        const isChatHistoryItem = item.id === 'dialogs' && !subItem.id.includes('loading') && !subItem.id.includes('empty');
+                                        
                                         return (
-                                            <Button
-                                                color='primary'
-                                                variant='light'
-                                                key={subItem.id}
-                                                onPress={() => handleSubItemClick(subItem)}
-                                                aria-label={subItem.label}
-                                                className={`w-full justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-primary-100 text-default-600 font-semibold' : 'text-default-600'
-                                                    }`}
-                                            >
-                                                <SubIcon size={16} />
-                                                <span>{subItem.label}</span>
-                                            </Button>
+                                            <div key={subItem.id} className="flex items-center group">
+                                                <Button
+                                                    color='primary'
+                                                    variant='light'
+                                                    onPress={() => handleSubItemClick(subItem)}
+                                                    aria-label={subItem.label}
+                                                    className={`flex-1 justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-primary-100 text-default-600 font-semibold' : 'text-default-600'
+                                                        }`}
+                                                >
+                                                    <SubIcon size={16} />
+                                                    <span className="truncate">{subItem.label}</span>
+                                                </Button>
+                                                {isChatHistoryItem && (
+                                                    <Button
+                                                        isIconOnly
+                                                        size="sm"
+                                                        variant="light"
+                                                        color="danger"
+                                                        onPress={async () => {
+                                                            const sessionId = subItem.id.replace('history-', '');
+                                                            if (window.confirm(`Are you sure you want to delete "${subItem.label}"?`)) {
+                                                                try {
+                                                                    await deleteSession(sessionId);
+                                                                    // 删除成功后立即刷新会话列表
+                                                                    await loadSessions();
+                                                                } catch (error) {
+                                                                    console.error('Error deleting session:', error);
+                                                                }
+                                                            }
+                                                        }}
+                                                        className="opacity-0 group-hover:opacity-100 transition-opacity ml-1"
+                                                        aria-label={`Delete ${subItem.label}`}
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                )}
+                                            </div>
                                         );
                                     })}
                                 </div>

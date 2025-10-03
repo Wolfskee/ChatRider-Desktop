@@ -1,13 +1,14 @@
-import { Card, CardBody } from '@heroui/react';
+import { Card, CardBody, CircularProgress } from '@heroui/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import type { Message } from '@/types/dialogsTypes';
 
 interface ChatViewProps {
   messages: Message[];
+  isLoading?: boolean;
 }
 
-export default function ChatView({ messages }: ChatViewProps) {
+export default function ChatView({ messages, isLoading = false }: ChatViewProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Validate messages prop
@@ -117,6 +118,31 @@ export default function ChatView({ messages }: ChatViewProps) {
           })}
         </AnimatePresence>
 
+        {/* loading indicator */}
+        {isLoading && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="flex justify-start"
+          >
+            <Card className="bg-white border border-default-200 rounded-2xl rounded-bl-md shadow-sm">
+              <CardBody className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <CircularProgress 
+                    size="sm" 
+                    color="primary" 
+                    aria-label="AI is thinking..."
+                  />
+                  <span className="text-sm text-default-500">
+                    AI is thinking...
+                  </span>
+                </div>
+              </CardBody>
+            </Card>
+          </motion.div>
+        )}
 
         {/* scroll anchor */}
         <div ref={messagesEndRef} />

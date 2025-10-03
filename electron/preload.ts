@@ -1,10 +1,24 @@
-console.log('preload script loaded');
+// 安全地暴露Electron API到渲染进程
+import { contextBridge, ipcRenderer } from 'electron';
 
-const { contextBridge, ipcRenderer } = require('electron');
+// 定义安全的API接口
+interface ElectronAPI {
+  minimizeWindow: () => Promise<boolean>;
+  maximizeWindow: () => Promise<boolean>;
+  closeWindow: () => Promise<boolean>;
+}
 
+// 通过contextBridge安全地暴露API
 contextBridge.exposeInMainWorld('electronAPI', {
-  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
-  maximizeWindow: () => ipcRenderer.invoke('window:maximize'),
-  closeWindow: () => ipcRenderer.invoke('window:close'),
-});
+  minimizeWindow: (): Promise<boolean> => ipcRenderer.invoke('window:minimize'),
+  maximizeWindow: (): Promise<boolean> => ipcRenderer.invoke('window:maximize'),
+  closeWindow: (): Promise<boolean> => ipcRenderer.invoke('window:close'),
+} as ElectronAPI);
+
+// 声明全局类型
+declare global {
+  interface Window {
+    electronAPI: ElectronAPI;
+  }
+}
 

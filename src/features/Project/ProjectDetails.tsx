@@ -97,9 +97,29 @@ export default function ProjectDetails() {
   });
 
   const [isEditMode, setIsEditMode] = useState(isNewProject);
-  const [currentPage, setCurrentPage] = useState(1);
-  const totalPages = 10;
+  const [currentProjectIndex, setCurrentProjectIndex] = useState(0);
+  const [allProjects, setAllProjects] = useState<any[]>([]);
   const [newTag, setNewTag] = useState('');
+
+  // Load all projects and initialize current project
+  useEffect(() => {
+    const loadAllProjects = async () => {
+      try {
+        const projects = await mockProjectService.getAllProjects();
+        setAllProjects(projects);
+        
+        if (!isNewProject && existProject) {
+          // Find current project index
+          const currentIndex = projects.findIndex(p => p.id === existProject.id);
+          setCurrentProjectIndex(currentIndex >= 0 ? currentIndex : 0);
+        }
+      } catch (error) {
+        console.error('Failed to load projects:', error);
+      }
+    };
+
+    loadAllProjects();
+  }, [isNewProject, existProject]);
 
   // Initialize project data based on whether it's new or existing
   useEffect(() => {
@@ -121,7 +141,7 @@ export default function ProjectDetails() {
         documents: [],
         orders: []
       });
-    } else {
+    } else if (existProject) {
       // For existing project, use passed data
       setProjectData({
         id: existProject.id,
@@ -162,6 +182,94 @@ export default function ProjectDetails() {
   // Function to update project information
   const handleProjectInfoChange = (key: keyof ProjectData, value: any) => {
     setProjectData(prev => ({ ...prev, [key]: value }));
+  };
+
+  // Function to switch to next project
+  const handleNextProject = () => {
+    if (currentProjectIndex < allProjects.length - 1) {
+      const nextIndex = currentProjectIndex + 1;
+      const nextProject = allProjects[nextIndex];
+      setCurrentProjectIndex(nextIndex);
+      
+      // Update project data with next project
+      setProjectData({
+        id: nextProject.id,
+        projectName: nextProject.projectName || "",
+        clientName: nextProject.leader || "",
+        startDate: nextProject.startDate || "",
+        dueDate: nextProject.dueDate || "",
+        location: "New York, NY",
+        status: nextProject.status || "To do",
+        tags: ["High Priority", "Client Project"],
+        team: [
+          { name: nextProject.leader || "Project Leader", role: "Project Manager" },
+          { name: "John Doe", role: "Developer" },
+          { name: "Jane Smith", role: "Designer" }
+        ],
+        budget: [
+          { category: "Development", planned: nextProject.budget * 0.4 },
+          { category: "Design", planned: nextProject.budget * 0.2 },
+          { category: "Testing", planned: nextProject.budget * 0.2 },
+          { category: "Other", planned: nextProject.budget * 0.2 }
+        ],
+        timeline: [
+          { title: "Project Planning", assignee: nextProject.leader || "Leader", start: nextProject.startDate, due: nextProject.startDate, status: "Completed", note: "Initial planning phase" },
+          { title: "Development", assignee: "John Doe", start: nextProject.startDate, due: nextProject.dueDate, status: "Active", note: "Main development work" },
+          { title: "Testing", assignee: "Jane Smith", start: nextProject.dueDate, due: nextProject.dueDate, status: "To do", note: "Quality assurance" }
+        ],
+        materials: [
+          { description: "Laptop", sku: "LT-001", quantity: 2, unitPrice: 1500, amount: 3000, note: "Development machines" },
+          { description: "Software License", sku: "SW-001", quantity: 1, unitPrice: 500, amount: 500, note: "Development tools" }
+        ],
+        description: nextProject.description || "Project description will be added here.",
+        documents: ["Project Charter.pdf", "Requirements.docx", "Design Specs.pdf"],
+        orders: ["ORD-001", "ORD-002", "ORD-003"]
+      });
+    }
+  };
+
+  // Function to switch to previous project
+  const handlePreviousProject = () => {
+    if (currentProjectIndex > 0) {
+      const prevIndex = currentProjectIndex - 1;
+      const prevProject = allProjects[prevIndex];
+      setCurrentProjectIndex(prevIndex);
+      
+      // Update project data with previous project
+      setProjectData({
+        id: prevProject.id,
+        projectName: prevProject.projectName || "",
+        clientName: prevProject.leader || "",
+        startDate: prevProject.startDate || "",
+        dueDate: prevProject.dueDate || "",
+        location: "New York, NY",
+        status: prevProject.status || "To do",
+        tags: ["High Priority", "Client Project"],
+        team: [
+          { name: prevProject.leader || "Project Leader", role: "Project Manager" },
+          { name: "John Doe", role: "Developer" },
+          { name: "Jane Smith", role: "Designer" }
+        ],
+        budget: [
+          { category: "Development", planned: prevProject.budget * 0.4 },
+          { category: "Design", planned: prevProject.budget * 0.2 },
+          { category: "Testing", planned: prevProject.budget * 0.2 },
+          { category: "Other", planned: prevProject.budget * 0.2 }
+        ],
+        timeline: [
+          { title: "Project Planning", assignee: prevProject.leader || "Leader", start: prevProject.startDate, due: prevProject.startDate, status: "Completed", note: "Initial planning phase" },
+          { title: "Development", assignee: "John Doe", start: prevProject.startDate, due: prevProject.dueDate, status: "Active", note: "Main development work" },
+          { title: "Testing", assignee: "Jane Smith", start: prevProject.dueDate, due: prevProject.dueDate, status: "To do", note: "Quality assurance" }
+        ],
+        materials: [
+          { description: "Laptop", sku: "LT-001", quantity: 2, unitPrice: 1500, amount: 3000, note: "Development machines" },
+          { description: "Software License", sku: "SW-001", quantity: 1, unitPrice: 500, amount: 500, note: "Development tools" }
+        ],
+        description: prevProject.description || "Project description will be added here.",
+        documents: ["Project Charter.pdf", "Requirements.docx", "Design Specs.pdf"],
+        orders: ["ORD-001", "ORD-002", "ORD-003"]
+      });
+    }
   };
 
   // Add new tag
@@ -980,30 +1088,32 @@ export default function ProjectDetails() {
         </CardBody>
       </Card>
 
-      {/* Sixth Row: Pagination */}
-      <div className="flex items-center justify-center space-x-4">
-        <Button 
-          color="default" 
-          variant="bordered"
-          disabled={currentPage === 1}
-          onPress={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-        >
-          Previous
-        </Button>
-        
-        <span className="text-gray-600">
-          Page {currentPage} of {totalPages}
-        </span>
-        
-        <Button 
-          color="default" 
-          variant="bordered"
-          disabled={currentPage === totalPages}
-          onPress={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-        >
-          Next
-        </Button>
-      </div>
+      {/* Sixth Row: Project Navigation */}
+      {!isNewProject && allProjects.length > 0 && (
+        <div className="flex items-center justify-center space-x-4">
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentProjectIndex === 0}
+            onPress={handlePreviousProject}
+          >
+            Previous Project
+          </Button>
+          
+          <span className="text-gray-600">
+            Project {currentProjectIndex + 1} of {allProjects.length}
+          </span>
+          
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentProjectIndex === allProjects.length - 1}
+            onPress={handleNextProject}
+          >
+            Next Project
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Message } from '@/types/dialogsTypes';
 import { chatHistoryService, type ChatSession } from '@/services/chatHistoryService';
@@ -9,11 +9,14 @@ interface ChatContextType {
   draft: string;
   setDraft: (draft: string) => void;
   createNewSession: () => void;
-  loadSession: (sessionId: string) => void;
+  loadSession: (sessionId: string) => Promise<void>;
   saveCurrentSession: () => void;
-  deleteSession: (sessionId: string) => void;
-  sendMessage: (content: string) => void;
+  deleteSession: (sessionId: string) => Promise<void>;
+  sendMessage: (content: string) => Promise<void>;
   isChatMode: boolean;
+  refreshSessions: () => void;
+  clearSession: () => void;
+  isLoading: boolean;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -26,6 +29,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
   const [currentSession, setCurrentSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   // Load the most recent session on mount
   useEffect(() => {
@@ -66,12 +70,39 @@ export function ChatProvider({ children }: ChatProviderProps) {
     setDraft('');
   };
 
-  const loadSession = (sessionId: string) => {
-    const session = chatHistoryService.getSessionById(sessionId);
-    if (session) {
-      setCurrentSession(session);
-      setMessages(session.messages);
-      setDraft('');
+  const loadSession = async (sessionId: string) => {
+    try {
+      // 首先尝试从本地存储获取会话信息
+      const session = chatHistoryService.getSessionById(sessionId);
+      if (session) {
+        setCurrentSession(session);
+        
+        // 然后从后端获取该会话的历史消息
+        try {
+          const sessionIdNum = parseInt(sessionId);
+          const backendMessages = await chatHistoryService.getSessionMessages(sessionIdNum);
+          
+          // 转换后端消息为前端格式
+          const frontendMessages = backendMessages.map(msg => 
+            chatHistoryService.convertBackendMessageToFrontend(msg)
+          );
+          
+          setMessages(frontendMessages);
+          
+          // 更新本地存储的会话消息
+          chatHistoryService.updateSession(sessionId, frontendMessages);
+          
+          console.log('Loaded session messages from backend:', frontendMessages);
+        } catch (error) {
+          console.error('Error loading session messages from backend:', error);
+          // 如果后端加载失败，使用本地存储的消息
+          setMessages(session.messages);
+        }
+        
+        setDraft('');
+      }
+    } catch (error) {
+      console.error('Error loading session:', error);
     }
   };
 
@@ -81,78 +112,197 @@ export function ChatProvider({ children }: ChatProviderProps) {
     }
   };
 
-  const deleteSession = (sessionId: string) => {
-    chatHistoryService.deleteSession(sessionId);
-    
-    // If we're deleting the current session, create a new one
-    if (currentSession?.id === sessionId) {
-      createNewSession();
+  const deleteSession = async (sessionId: string) => {
+    try {
+      // 首先尝试删除后端会话
+      const sessionIdNum = parseInt(sessionId);
+      await chatHistoryService.deleteBackendSession(sessionIdNum);
+      
+      // 然后删除本地存储的会话
+      chatHistoryService.deleteSession(sessionId);
+      
+      // 如果删除的是当前会话，创建新会话
+      if (currentSession?.id === sessionId) {
+        createNewSession();
+      }
+      
+      // 刷新侧边栏的会话列表
+      refreshSessions();
+      
+      console.log('Session deleted successfully:', sessionId);
+    } catch (error) {
+      console.error('Error deleting session:', error);
+      // 即使后端删除失败，也删除本地存储的会话
+      chatHistoryService.deleteSession(sessionId);
+      
+      if (currentSession?.id === sessionId) {
+        createNewSession();
+      }
+      
+      refreshSessions();
     }
   };
 
-  const sendMessage = (content: string) => {
+  const sendMessage = async (content: string) => {
     if (!content || !content.trim()) return;
 
-    try {
-      const newMessage: Message = {
-        id: Date.now(),
-        type: 'user',
-        content: content.trim(),
-        timestamp: new Date()
-      };
+    setIsLoading(true); // 开始加载
 
-      const updatedMessages = [...messages, newMessage];
-      setMessages(updatedMessages);
+    try {
+      // 判断是否为新建会话
+      const isNewSession = !currentSession || messages.length === 0;
+      
+      // 如果是历史会话，立即显示用户消息
+      if (!isNewSession) {
+        const userMessage: Message = {
+          id: Date.now(),
+          type: 'user',
+          content: content.trim(),
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, userMessage]);
+      }
+      
+      // 清空输入框
       setDraft('');
 
-      // Create session if it doesn't exist
-      if (!currentSession) {
-        try {
-          const newSession = chatHistoryService.createSession(updatedMessages);
-          setCurrentSession(newSession);
-        } catch (error) {
-          console.error('ChatContext: Error creating new session:', error);
+      // 首先测试后端连接
+      const isBackendAvailable = await chatHistoryService.testConnection();
+      if (!isBackendAvailable) {
+        console.error('Backend is not available');
+        const errorMessage: Message = {
+          id: Date.now() + 1,
+          type: 'assistant',
+          content: 'Backend server is not available. Please check if the server is running on http://127.0.0.1:8000',
+          timestamp: new Date()
+        };
+        
+        // 根据会话类型决定显示内容
+        if (isNewSession) {
+          // 新建会话：只显示错误消息
+          setMessages([errorMessage]);
+        } else {
+          // 历史会话：显示用户消息+错误消息
+          setMessages(prev => [...prev, errorMessage]);
         }
-      } else {
-        // Update existing session
-        try {
-          chatHistoryService.updateSession(currentSession.id, updatedMessages);
-        } catch (error) {
-          console.error('ChatContext: Error updating session:', error);
-        }
+        setIsLoading(false); // 结束加载
+        return;
       }
 
-      // Simulate AI response
-      setTimeout(() => {
+      let sessionId: number;
+
+      // 如果没有当前会话，先创建新会话
+      if (!currentSession) {
         try {
-          const aiMessage: Message = {
+          const backendSession = await chatHistoryService.createBackendSession();
+          sessionId = backendSession.id;
+          
+          // 创建前端会话对象
+          const frontendSession = chatHistoryService.convertBackendSessionToFrontend(backendSession);
+          setCurrentSession(frontendSession);
+          
+          // 保存到本地存储，使用后端会话的信息
+          chatHistoryService.saveSessionToLocal(frontendSession);
+          
+          // 刷新侧边栏的会话列表
+          refreshSessions();
+        } catch (error) {
+          console.error('ChatContext: Error creating new backend session:', error);
+          const errorMessage: Message = {
             id: Date.now() + 1,
             type: 'assistant',
-            content: 'This is a simulated AI reply. In actual application, this will call the AI service.',
+            content: 'Failed to create new session. Please try again.',
             timestamp: new Date()
           };
-
-          const finalMessages = [...updatedMessages, aiMessage];
-          setMessages(finalMessages);
-
-          // Update session with AI response
-          if (currentSession) {
-            try {
-              chatHistoryService.updateSession(currentSession.id, finalMessages);
-            } catch (error) {
-              console.error('ChatContext: Error updating session with AI response:', error);
-            }
-          }
-        } catch (error) {
-          console.error('ChatContext: Error creating AI response:', error);
+          
+          // 新建会话失败：只显示错误消息
+          setMessages([errorMessage]);
+          setIsLoading(false); // 结束加载
+          return;
         }
-      }, 1000);
+      } else {
+        // 使用现有会话的 ID
+        sessionId = parseInt(currentSession.id);
+      }
+
+      // 发送消息到后端
+      try {
+        const backendMessages = await chatHistoryService.sendMessageToSession(sessionId, content.trim());
+        
+        // 转换后端消息为前端格式
+        const frontendMessages = backendMessages.map(msg => 
+          chatHistoryService.convertBackendMessageToFrontend(msg)
+        );
+
+        // 根据会话类型决定显示内容
+        let finalMessages: Message[];
+        if (isNewSession) {
+          // 新建会话：只显示AI回复
+          finalMessages = frontendMessages;
+        } else {
+          // 历史会话：显示用户消息+AI回复
+          finalMessages = [...messages, ...frontendMessages];
+        }
+        
+        setMessages(finalMessages);
+
+        // 更新本地会话
+        if (currentSession) {
+          chatHistoryService.updateSession(currentSession.id, finalMessages);
+        }
+        
+        setIsLoading(false); // 结束加载
+      } catch (error) {
+        console.error('ChatContext: Error sending message to backend:', error);
+        
+        // 如果后端调用失败，显示错误消息
+        const errorMessage: Message = {
+          id: Date.now() + 1,
+          type: 'assistant',
+          content: 'Sorry, there was an error connecting to the server. Please try again.',
+          timestamp: new Date()
+        };
+
+        // 根据会话类型决定显示内容
+        let finalMessages: Message[];
+        if (isNewSession) {
+          // 新建会话：只显示错误消息
+          finalMessages = [errorMessage];
+        } else {
+          // 历史会话：显示用户消息+错误消息
+          finalMessages = [...messages, errorMessage];
+        }
+        
+        setMessages(finalMessages);
+
+        if (currentSession) {
+          chatHistoryService.updateSession(currentSession.id, finalMessages);
+        }
+        
+        setIsLoading(false); // 结束加载
+      }
     } catch (error) {
       console.error('ChatContext: Error sending message:', error);
+      setIsLoading(false); // 结束加载
     }
   };
 
   const isChatMode = messages.length > 0;
+
+  // 刷新会话列表的函数
+  const refreshSessions = () => {
+    console.log('Refreshing sessions...');
+    // 触发自定义事件来通知 ChatHistoryMenu 刷新
+    window.dispatchEvent(new CustomEvent('refreshSessions'));
+    console.log('refreshSessions event dispatched');
+  };
+
+  // 清空会话状态的函数
+  const clearSession = () => {
+    setCurrentSession(null);
+    setMessages([]);
+    setDraft('');
+  };
 
   const value: ChatContextType = {
     currentSession,
@@ -164,7 +314,10 @@ export function ChatProvider({ children }: ChatProviderProps) {
     saveCurrentSession,
     deleteSession,
     sendMessage,
-    isChatMode
+    isChatMode,
+    refreshSessions,
+    clearSession,
+    isLoading
   };
 
   return (

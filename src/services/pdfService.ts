@@ -1,6 +1,5 @@
 // PDF service for order export and printing
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+// 使用动态导入避免构建时解析问题
 
 interface OrderData {
   orderID: string;
@@ -46,6 +45,9 @@ export const pdfService = {
   // Export order as PDF using the same template as print
   async exportOrderToPDF(orderData: OrderData, _elementRef: React.RefObject<HTMLDivElement | null>) {
     try {
+      // 动态导入模块
+      const html2canvas = (await import('html2canvas')).default;
+      const { jsPDF } = await import('jspdf');
       // Create the same HTML content as printOrder
       const printHTML = `
         <!DOCTYPE html>
