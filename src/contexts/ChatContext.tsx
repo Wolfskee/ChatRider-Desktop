@@ -149,7 +149,21 @@ export function ChatProvider({ children }: ChatProviderProps) {
     setIsLoading(true); // 开始加载
 
     try {
-      // 清空输入框，但不立即显示用户消息
+      // 判断是否为新建会话
+      const isNewSession = !currentSession || messages.length === 0;
+      
+      // 如果是历史会话，立即显示用户消息
+      if (!isNewSession) {
+        const userMessage: Message = {
+          id: Date.now(),
+          type: 'user',
+          content: content.trim(),
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, userMessage]);
+      }
+      
+      // 清空输入框
       setDraft('');
 
       // 首先测试后端连接
@@ -163,8 +177,14 @@ export function ChatProvider({ children }: ChatProviderProps) {
           timestamp: new Date()
         };
         
-        // 所有会话都只显示错误消息，不显示用户消息
-        setMessages([errorMessage]);
+        // 根据会话类型决定显示内容
+        if (isNewSession) {
+          // 新建会话：只显示错误消息
+          setMessages([errorMessage]);
+        } else {
+          // 历史会话：显示用户消息+错误消息
+          setMessages(prev => [...prev, errorMessage]);
+        }
         setIsLoading(false); // 结束加载
         return;
       }
@@ -195,7 +215,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
             timestamp: new Date()
           };
           
-          // 新建会话失败：只显示错误消息，不显示用户消息
+          // 新建会话失败：只显示错误消息
           setMessages([errorMessage]);
           setIsLoading(false); // 结束加载
           return;
@@ -214,8 +234,15 @@ export function ChatProvider({ children }: ChatProviderProps) {
           chatHistoryService.convertBackendMessageToFrontend(msg)
         );
 
-        // 所有会话都只显示AI回复，不显示用户消息
-        const finalMessages = frontendMessages;
+        // 根据会话类型决定显示内容
+        let finalMessages: Message[];
+        if (isNewSession) {
+          // 新建会话：只显示AI回复
+          finalMessages = frontendMessages;
+        } else {
+          // 历史会话：显示用户消息+AI回复
+          finalMessages = [...messages, ...frontendMessages];
+        }
         
         setMessages(finalMessages);
 
@@ -236,8 +263,15 @@ export function ChatProvider({ children }: ChatProviderProps) {
           timestamp: new Date()
         };
 
-        // 所有会话都只显示错误消息，不显示用户消息
-        const finalMessages = [errorMessage];
+        // 根据会话类型决定显示内容
+        let finalMessages: Message[];
+        if (isNewSession) {
+          // 新建会话：只显示错误消息
+          finalMessages = [errorMessage];
+        } else {
+          // 历史会话：显示用户消息+错误消息
+          finalMessages = [...messages, errorMessage];
+        }
         
         setMessages(finalMessages);
 

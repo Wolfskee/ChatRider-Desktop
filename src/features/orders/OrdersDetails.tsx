@@ -170,8 +170,28 @@ export default function OrdersDetails() {
   });
 
   const [isEditMode, setIsEditMode] = useState(isNewOrder);
-  const [currentPage, setCurrentPage] = useState(1);
-  const totalPages = 10;
+  const [currentOrderIndex, setCurrentOrderIndex] = useState(0);
+  const [allOrders, setAllOrders] = useState<any[]>([]);
+
+  // Load all orders and initialize current order
+  useEffect(() => {
+    const loadAllOrders = async () => {
+      try {
+        const orders = await mockOrdersService.getAllOrders();
+        setAllOrders(orders);
+        
+        if (!isNewOrder && existOrder) {
+          // Find current order index
+          const currentIndex = orders.findIndex(o => o.id === existOrder.id);
+          setCurrentOrderIndex(currentIndex >= 0 ? currentIndex : 0);
+        }
+      } catch (error) {
+        console.error('Failed to load orders:', error);
+      }
+    };
+
+    loadAllOrders();
+  }, [isNewOrder, existOrder]);
 
   // Get all order data to generate OrderID
   useEffect(() => {
@@ -330,6 +350,152 @@ export default function OrdersDetails() {
   // Function to update order information
   const handleOrderInfoChange = (key: keyof OrderData, value: any) => {
     setOrderData(prev => ({ ...prev, [key]: value }));
+  };
+
+  // Function to switch to next order
+  const handleNextOrder = () => {
+    if (currentOrderIndex < allOrders.length - 1) {
+      const nextIndex = currentOrderIndex + 1;
+      const nextOrder = allOrders[nextIndex];
+      setCurrentOrderIndex(nextIndex);
+      
+      // Update order data with next order
+      setOrderData({
+        orderID: nextOrder.orderID || "2025-08-08-001",
+        orderDate: nextOrder.date || "2025-01-20",
+        storeName: nextOrder.salesChannel || "Store Name",
+        clientName: nextOrder.customer || "Client Name",
+        dueDate: nextOrder.dueDate || "2025-01-25",
+        status: nextOrder.status || "completed",
+        orderType: nextOrder.orderType || "Sales Order",
+        tags: nextOrder.tags || ["VIP", "Not visible when printing and invoicing"],
+        clientInfo: {
+          companyName: "Company Name",
+          phone: "Phone",
+          email: "Email",
+          address: "Address",
+          billingAddress: "Billing Address"
+        },
+        items: [
+          {
+            description: "Product 1",
+            sku: "xxx-111",
+            quantity: 1,
+            unitPrice: 45,
+            discount: -10,
+            tax: "GST 5%",
+            amount: 37.8
+          },
+          {
+            description: "Product 2", 
+            sku: "SKU-112",
+            quantity: 3,
+            unitPrice: 45,
+            discount: -15,
+            tax: "QST+PST 12%",
+            amount: 114.75
+          },
+          {
+            description: "Product 3",
+            sku: "SKX-1001", 
+            quantity: 1,
+            unitPrice: 45,
+            discount: 0,
+            tax: "PST 7%",
+            amount: 45
+          }
+        ],
+        subtotal: 197.55,
+        tax: 18.95,
+        shipping: 10,
+        total: 226.50,
+        payment: {
+          status: "Paid",
+          method: "Method"
+        },
+        shippingDetails: {
+          via: "Shipping Via",
+          trackingNumber: "Tracking Number",
+          date: "Shipping Date"
+        }
+      });
+      
+      // Navigate to next order
+      navigate('/orders-details', { state: { existOrder: nextOrder } });
+    }
+  };
+
+  // Function to switch to previous order
+  const handlePreviousOrder = () => {
+    if (currentOrderIndex > 0) {
+      const prevIndex = currentOrderIndex - 1;
+      const prevOrder = allOrders[prevIndex];
+      setCurrentOrderIndex(prevIndex);
+      
+      // Update order data with previous order
+      setOrderData({
+        orderID: prevOrder.orderID || "2025-08-08-001",
+        orderDate: prevOrder.date || "2025-01-20",
+        storeName: prevOrder.salesChannel || "Store Name",
+        clientName: prevOrder.customer || "Client Name",
+        dueDate: prevOrder.dueDate || "2025-01-25",
+        status: prevOrder.status || "completed",
+        orderType: prevOrder.orderType || "Sales Order",
+        tags: prevOrder.tags || ["VIP", "Not visible when printing and invoicing"],
+        clientInfo: {
+          companyName: "Company Name",
+          phone: "Phone",
+          email: "Email",
+          address: "Address",
+          billingAddress: "Billing Address"
+        },
+        items: [
+          {
+            description: "Product 1",
+            sku: "xxx-111",
+            quantity: 1,
+            unitPrice: 45,
+            discount: -10,
+            tax: "GST 5%",
+            amount: 37.8
+          },
+          {
+            description: "Product 2", 
+            sku: "SKU-112",
+            quantity: 3,
+            unitPrice: 45,
+            discount: -15,
+            tax: "QST+PST 12%",
+            amount: 114.75
+          },
+          {
+            description: "Product 3",
+            sku: "SKX-1001", 
+            quantity: 1,
+            unitPrice: 45,
+            discount: 0,
+            tax: "PST 7%",
+            amount: 45
+          }
+        ],
+        subtotal: 197.55,
+        tax: 18.95,
+        shipping: 10,
+        total: 226.50,
+        payment: {
+          status: "Paid",
+          method: "Method"
+        },
+        shippingDetails: {
+          via: "Shipping Via",
+          trackingNumber: "Tracking Number",
+          date: "Shipping Date"
+        }
+      });
+      
+      // Navigate to previous order
+      navigate('/orders-details', { state: { existOrder: prevOrder } });
+    }
   };
 
   // Add new item
@@ -1066,30 +1232,32 @@ export default function OrdersDetails() {
         </Card>
       </div>
 
-      {/* Pagination - Same as InventoryDetails */}
-      <div className="flex items-center justify-center space-x-4">
-        <Button 
-          color="default" 
-          variant="bordered"
-          disabled={currentPage === 1}
-          onPress={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-        >
-          Previous
-        </Button>
-        
-        <span className="text-gray-600">
-          Page {currentPage} of {totalPages}
-        </span>
-        
-        <Button 
-          color="default" 
-          variant="bordered"
-          disabled={currentPage === totalPages}
-          onPress={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-        >
-          Next
-        </Button>
-      </div>
+      {/* Order Navigation */}
+      {!isNewOrder && allOrders.length > 0 && (
+        <div className="flex items-center justify-center space-x-4">
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentOrderIndex === 0}
+            onPress={handlePreviousOrder}
+          >
+            Previous Order
+          </Button>
+          
+          <span className="text-gray-600">
+            Order {currentOrderIndex + 1} of {allOrders.length}
+          </span>
+          
+          <Button 
+            color="default" 
+            variant="bordered"
+            disabled={currentOrderIndex === allOrders.length - 1}
+            onPress={handleNextOrder}
+          >
+            Next Order
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
