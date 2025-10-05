@@ -67,6 +67,7 @@ export default function EditPageTemplate({
   const [tabKey, setTabKey] = useState('contacts');
   const [currentEntityIndex, setCurrentEntityIndex] = useState(0);
   const [allEntities, setAllEntities] = useState<any[]>([]);
+  const [originalEntity, setOriginalEntity] = useState<ClientData | null>(null);
 
   // Load all entities and initialize current entity
   useEffect(() => {
@@ -128,6 +129,11 @@ export default function EditPageTemplate({
             // Find current entity index
             const currentIndex = mappedEntities.findIndex(e => e.id.toString() === id);
             setCurrentEntityIndex(currentIndex >= 0 ? currentIndex : 0);
+            // snapshot current entity as original
+            const current = mappedEntities[currentIndex >= 0 ? currentIndex : 0];
+            if (current) {
+              setOriginalEntity(JSON.parse(JSON.stringify(current)) as ClientData);
+            }
           }
         }
       } catch (error) {
@@ -166,6 +172,23 @@ export default function EditPageTemplate({
             lastContactDate: resData.updated_at || prev.lastContactDate,
             creationDate: resData.created_at || prev.creationDate,
           }));
+          // update snapshot to fetched entity
+          setOriginalEntity(prev => ({
+            ...(prev || defaultClient),
+            userType: resData.user_type ?? (prev?.userType || defaultClient.userType),
+            name: resData.client_name ?? resData.name ?? (prev?.name || ''),
+            phone: resData.contact_number ?? (prev?.phone || ''),
+            street: resData.address_street ?? (prev?.street || ''),
+            city: resData.address_city ?? (prev?.city || ''),
+            province: resData.address_province ?? (prev?.province || ''),
+            zip: resData.address_postalcode ?? (prev?.zip || ''),
+            country: resData.address_country ?? (prev?.country || ''),
+            email: resData.email ?? (prev?.email || ''),
+            website: resData.website ?? (prev?.website || ''),
+            tags: resData.tags ?? (prev?.tags || []),
+            lastContactDate: resData.updated_at || prev?.lastContactDate,
+            creationDate: resData.created_at || prev?.creationDate,
+          } as ClientData));
         })
         .catch(err => {
           console.error('Fetch error:', err);
@@ -355,6 +378,8 @@ export default function EditPageTemplate({
         throw new Error('Failed to save');
       }
       console.log('send to backend successfully');
+      // update snapshot to current saved data
+      setOriginalEntity(JSON.parse(JSON.stringify(data)) as ClientData);
       
       // 保存成功后返回上一页
       navigate(-1);
@@ -401,7 +426,16 @@ export default function EditPageTemplate({
           <div className="flex flex-row items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="font-semibold text-base">Edit</span>
-              <Switch isSelected={isEditable} onValueChange={setIsEditable} />
+              <Switch 
+                isSelected={isEditable} 
+                onValueChange={(val) => {
+                  if (!val && id && originalEntity) {
+                    // revert to original snapshot when turning off edit
+                    setData(JSON.parse(JSON.stringify(originalEntity)) as ClientData);
+                  }
+                  setIsEditable(val);
+                }} 
+              />
             </div>
             <div className="flex gap-3">
               {stats.map((s) => (
