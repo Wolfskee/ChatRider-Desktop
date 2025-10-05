@@ -100,6 +100,7 @@ export default function ProjectDetails() {
   const [currentProjectIndex, setCurrentProjectIndex] = useState(0);
   const [allProjects, setAllProjects] = useState<any[]>([]);
   const [newTag, setNewTag] = useState('');
+  const [originalProjectData, setOriginalProjectData] = useState<ProjectData | null>(null);
 
   // Load all projects and initialize current project
   useEffect(() => {
@@ -110,7 +111,7 @@ export default function ProjectDetails() {
         
         if (!isNewProject && existProject) {
           // Find current project index
-          const currentIndex = projects.findIndex(p => p.id === existProject.id);
+          const currentIndex = projects.findIndex((p: any) => p.id === existProject.id);
           setCurrentProjectIndex(currentIndex >= 0 ? currentIndex : 0);
         }
       } catch (error) {
@@ -143,7 +144,7 @@ export default function ProjectDetails() {
       });
     } else if (existProject) {
       // For existing project, use passed data
-      setProjectData({
+      const loaded: ProjectData = {
         id: existProject.id,
         projectName: existProject.projectName || "",
         clientName: existProject.leader || "",
@@ -175,7 +176,10 @@ export default function ProjectDetails() {
         description: existProject.description || "Project description will be added here.",
         documents: ["Project Charter.pdf", "Requirements.docx", "Design Specs.pdf"],
         orders: ["ORD-001", "ORD-002", "ORD-003"]
-      });
+      };
+      setProjectData(loaded);
+      // keep a deep-cloned snapshot for reverting
+      setOriginalProjectData(JSON.parse(JSON.stringify(loaded)) as ProjectData);
     }
   }, [isNewProject, existProject]);
 
@@ -192,7 +196,7 @@ export default function ProjectDetails() {
       setCurrentProjectIndex(nextIndex);
       
       // Update project data with next project
-      setProjectData({
+      const nextData: ProjectData = {
         id: nextProject.id,
         projectName: nextProject.projectName || "",
         clientName: nextProject.leader || "",
@@ -224,7 +228,9 @@ export default function ProjectDetails() {
         description: nextProject.description || "Project description will be added here.",
         documents: ["Project Charter.pdf", "Requirements.docx", "Design Specs.pdf"],
         orders: ["ORD-001", "ORD-002", "ORD-003"]
-      });
+      };
+      setProjectData(nextData);
+      setOriginalProjectData(JSON.parse(JSON.stringify(nextData)) as ProjectData);
     }
   };
 
@@ -236,7 +242,7 @@ export default function ProjectDetails() {
       setCurrentProjectIndex(prevIndex);
       
       // Update project data with previous project
-      setProjectData({
+      const prevData: ProjectData = {
         id: prevProject.id,
         projectName: prevProject.projectName || "",
         clientName: prevProject.leader || "",
@@ -268,7 +274,9 @@ export default function ProjectDetails() {
         description: prevProject.description || "Project description will be added here.",
         documents: ["Project Charter.pdf", "Requirements.docx", "Design Specs.pdf"],
         orders: ["ORD-001", "ORD-002", "ORD-003"]
-      });
+      };
+      setProjectData(prevData);
+      setOriginalProjectData(JSON.parse(JSON.stringify(prevData)) as ProjectData);
     }
   };
 
@@ -427,6 +435,25 @@ export default function ProjectDetails() {
           const updatedProject = await mockProjectService.updateProject(existProject.id, projectToSave);
           console.log('Project updated successfully:', updatedProject);
           setSaveMessage('Project updated successfully!');
+          // update snapshot to saved state
+          const savedSnapshot: ProjectData = JSON.parse(JSON.stringify({
+            id: existProject.id,
+            projectName: projectToSave.projectName,
+            clientName: projectToSave.leader,
+            startDate: projectToSave.startDate,
+            dueDate: projectToSave.dueDate,
+            location: projectData.location,
+            status: projectToSave.status,
+            tags: projectData.tags,
+            team: projectData.team,
+            budget: projectData.budget,
+            timeline: projectData.timeline,
+            materials: projectData.materials,
+            description: projectToSave.description,
+            documents: projectData.documents,
+            orders: projectData.orders,
+          })) as ProjectData;
+          setOriginalProjectData(savedSnapshot);
           
           // Show success message for 2 seconds
           setTimeout(() => {
@@ -494,7 +521,13 @@ export default function ProjectDetails() {
             <span className="text-sm text-gray-600">Edit</span>
             <Switch
               isSelected={isEditMode}
-              onValueChange={setIsEditMode}
+              onValueChange={(val) => {
+                // Turning edit off should revert unsaved changes for existing projects
+                if (!val && !isNewProject && originalProjectData) {
+                  setProjectData(JSON.parse(JSON.stringify(originalProjectData)) as ProjectData);
+                }
+                setIsEditMode(val);
+              }}
               color="primary"
             />
           </div>

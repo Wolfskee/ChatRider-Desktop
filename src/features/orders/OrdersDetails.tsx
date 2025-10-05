@@ -172,6 +172,7 @@ export default function OrdersDetails() {
   const [isEditMode, setIsEditMode] = useState(isNewOrder);
   const [currentOrderIndex, setCurrentOrderIndex] = useState(0);
   const [allOrders, setAllOrders] = useState<any[]>([]);
+  const [originalOrder, setOriginalOrder] = useState<OrderData | null>(null);
 
   // Load all orders and initialize current order
   useEffect(() => {
@@ -244,7 +245,7 @@ export default function OrdersDetails() {
       loadOrdersForID();
     } else {
       // If editing existing order, use passed data
-      setOrderData({
+      const loaded: OrderData = {
         orderID: existOrder.orderID || "2025-08-08-001",
         orderDate: existOrder.date || "2025-01-20",
         storeName: existOrder.salesChannel || "Store Name",
@@ -302,7 +303,9 @@ export default function OrdersDetails() {
           trackingNumber: "Tracking Number",
           date: "Shipping Date"
         }
-      });
+      };
+      setOrderData(loaded);
+      setOriginalOrder(JSON.parse(JSON.stringify(loaded)) as OrderData);
       setLoadingOrders(false);
     }
   }, [isNewOrder, existOrder]);
@@ -701,7 +704,12 @@ export default function OrdersDetails() {
             <span className="text-sm text-gray-600">Edit</span>
             <Switch
               isSelected={isEditMode}
-              onValueChange={setIsEditMode}
+              onValueChange={(val) => {
+                if (!val && !isNewOrder && originalOrder) {
+                  setOrderData(JSON.parse(JSON.stringify(originalOrder)) as OrderData);
+                }
+                setIsEditMode(val);
+              }}
               color="primary"
             />
           </div>
