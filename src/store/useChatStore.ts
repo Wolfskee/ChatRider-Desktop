@@ -25,7 +25,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     messages: [],
     draft: '',
     isLoading: false,
-    isChatMode: false, // ✅ Initialize as boolean
+    isChatMode: false, 
 
     setDraft: (draft: string) => set({ draft }),
 
@@ -35,7 +35,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             currentSession: newSession,
             messages: [],
             draft: '',
-            isChatMode: false // ✅ Reset to false
+            isChatMode: false 
         });
     },
 
@@ -53,7 +53,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 currentSession: session, 
                 messages: [], 
                 isLoading: true,
-                isChatMode: false // ✅ Reset first
+                isChatMode: false 
             });
 
             try {
@@ -72,7 +72,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                     messages: frontendMessages,
                     draft: '',
                     isLoading: false,
-                    isChatMode: frontendMessages.length > 0 // ✅ Set based on messages
+                    isChatMode: frontendMessages.length > 0 
                 });
 
                 // Update local storage
@@ -89,7 +89,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                     messages: session.messages,
                     draft: '',
                     isLoading: false,
-                    isChatMode: session.messages.length > 0 // ✅ Set based on fallback messages
+                    isChatMode: session.messages.length > 0 
                 });
                 console.log('=== LOAD SESSION FALLBACK ===', {
                     messageCount: session.messages.length,
@@ -278,7 +278,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             currentSession: null,
             messages: [],
             draft: '',
-            isChatMode: false // ✅ Reset to false
+            isChatMode: false
         });
     },
 }));
