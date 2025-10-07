@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
-import { useChat } from '@/contexts/ChatContext';
 import { chatHistoryService } from '@/services/chatHistoryService';
+import { useChatStore } from '@/store/useChatStore';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -50,7 +50,7 @@ export default function Sidebar() {
     const [openSubmenus, setOpenSubmenus] = useState(new Set());
     const [activeItem, setActiveItem] = useState<string>('home');
     const navigate = useNavigate();
-    const { deleteSession, loadSession, clearSession } = useChat();
+    const { deleteSession, loadSession, clearSession } = useChatStore();
     const [sessions, setSessions] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
