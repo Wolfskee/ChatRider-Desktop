@@ -8,30 +8,18 @@ import {
   Radio,
   Tabs,
   Tab,
+  Select,
+  SelectItem,
 } from '@heroui/react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import fetcher from '@/lib/apiFetcher';
+import { useClientStore, type FrontendClientData } from '@/store/useClientStore';
+import { clientService, type ClientTag } from '@/services/clientService';
 
-export interface ClientData {
-  avatar?: string;
-  name: string;
-  email: string;
-  userType: 'company' | 'person';
-  street: string;
-  city: string;
-  province: string;
-  zip: string;
-  country: string;
-  phone: string;
-  website: string;
-  tags: string[];
-  lastContactDate?: string;
-  creationDate?: string;
-}
+// Use FrontendClientData from store instead of local interface
 
 const defaultAvatar = '/Assets/Image/default-client.png';
 
-const defaultClient: ClientData = {
+const defaultClient: FrontendClientData = {
   avatar: '',
   name: '',
   email: '',
@@ -43,9 +31,12 @@ const defaultClient: ClientData = {
   country: '',
   phone: '',
   website: '',
-  tags: ['VIP', 'Regular'],
+  tags: [],
+  tagIds: [],
   lastContactDate: '',
   creationDate: '',
+  transactionCount: 0,
+  notes: '',
 };
 
 export default function EditPageTemplate({
@@ -53,150 +44,59 @@ export default function EditPageTemplate({
   onSave,
   onCancel,
 }: {
-  initialClient?: ClientData;
-  onSave?: (data: ClientData) => void;
+  initialClient?: FrontendClientData;
+  onSave?: (data: FrontendClientData) => void;
   onCancel?: () => void;
 }) {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
-  const [data, setData] = useState<ClientData>(initialClient || defaultClient);
+  
+  // Use Zustand store directly
+  const currentClient = useClientStore((state) => state.currentClient);
+  const availableTags = useClientStore((state) => state.availableTags);
+  const loading = useClientStore((state) => state.loading);
+  const error = useClientStore((state) => state.error);
+  const setCurrentClient = useClientStore((state) => state.setCurrentClient);
+  const loadClientById = useClientStore((state) => state.loadClientById);
+  const createClient = useClientStore((state) => state.createClient);
+  const updateClient = useClientStore((state) => state.updateClient);
+  const loadTags = useClientStore((state) => state.loadTags);
+  const createTag = useClientStore((state) => state.createTag);
+  const clearError = useClientStore((state) => state.clearError);
+  
+  const [data, setData] = useState<FrontendClientData>(initialClient || defaultClient);
   const [newTag, setNewTag] = useState('');
+  const [newTagName, setNewTagName] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isEditable, setIsEditable] = useState(true);
   const [tabKey, setTabKey] = useState('contacts');
   const [currentEntityIndex, setCurrentEntityIndex] = useState(0);
   const [allEntities, setAllEntities] = useState<any[]>([]);
-  const [originalEntity, setOriginalEntity] = useState<ClientData | null>(null);
+  const [originalEntity, setOriginalEntity] = useState<FrontendClientData | null>(null);
 
-  // Load all entities and initialize current entity
+  // Load client data and tags
   useEffect(() => {
-    const loadAllEntities = async () => {
-      try {
-        let apiUrl = '';
-        if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
-          apiUrl = '/api/clients';
-        } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
-          apiUrl = '/api/supplier';
-        }
-        
-        if (apiUrl) {
-          const entities = await fetcher(apiUrl);
-          const rawEntities = Array.isArray(entities[0]) ? entities[0] : entities;
-          
-          // Map entities based on type
-          const mappedEntities = rawEntities.map((entity: any) => {
-            if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
-              return {
-                id: entity.id,
-                name: entity.client_name,
-                email: entity.email,
-                phone: entity.contact_number,
-                userType: entity.user_type,
-                street: entity.address_street,
-                city: entity.address_city,
-                province: entity.address_province,
-                zip: entity.address_postalcode,
-                country: entity.address_country,
-                website: entity.website,
-                tags: entity.tags,
-                lastContactDate: entity.updated_at,
-                creationDate: entity.created_at,
-              };
-            } else {
-              return {
-                id: entity.id,
-                name: entity.supplier_name || entity.name,
-                email: entity.email,
-                phone: entity.contact_number,
-                userType: entity.supplier_type === 'Company' ? 'company' : 'person',
-                street: entity.address_street,
-                city: entity.address_city,
-                province: entity.address_province,
-                zip: entity.address_postalcode,
-                country: entity.address_country,
-                website: entity.website,
-                tags: entity.tags,
-                lastContactDate: entity.updated_at,
-                creationDate: entity.created_at,
-              };
-            }
-          });
-          
-          setAllEntities(mappedEntities);
-          
-          if (id) {
-            // Find current entity index
-            const currentIndex = mappedEntities.findIndex(e => e.id.toString() === id);
-            setCurrentEntityIndex(currentIndex >= 0 ? currentIndex : 0);
-            // snapshot current entity as original
-            const current = mappedEntities[currentIndex >= 0 ? currentIndex : 0];
-            if (current) {
-              setOriginalEntity(JSON.parse(JSON.stringify(current)) as ClientData);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load entities:', error);
+    if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+      // Load tags
+      loadTags();
+      
+      // Load client data if editing
+      if (id) {
+        loadClientById(parseInt(id));
       }
-    };
+    }
+  }, [id, location.pathname, loadTags, loadClientById]);
 
-    loadAllEntities();
-  }, [id, location.pathname]);
-
-  // 自动根据 id 和路径 fetch 数据
+  // Update local data when currentClient changes
   useEffect(() => {
-    if (!id) return;
-    let apiUrl = '';
-    if (location.pathname.startsWith('/edit-client')) {
-      apiUrl = `/api/clients/${id}`;
-    } else if (location.pathname.startsWith('/edit-supplier')) {
-      apiUrl = `/api/supplier/${id}`;
+    if (currentClient) {
+      setData(currentClient);
+      setOriginalEntity(JSON.parse(JSON.stringify(currentClient)));
     }
-    if (apiUrl) {
-      fetcher(apiUrl)
-        .then(resData => {
-          setData(prev => ({
-            ...prev,
-            userType: resData.user_type ?? prev.userType,
-            name: resData.client_name ?? resData.name ?? prev.name,
-            phone: resData.contact_number ?? prev.phone,
-            street: resData.address_street ?? prev.street,
-            city: resData.address_city ?? prev.city,
-            province: resData.address_province ?? prev.province,
-            zip: resData.address_postalcode ?? prev.zip,
-            country: resData.address_country ?? prev.country,
-            email: resData.email ?? prev.email,
-            website: resData.website ?? prev.website,
-            tags: resData.tags ?? prev.tags,
-            lastContactDate: resData.updated_at || prev.lastContactDate,
-            creationDate: resData.created_at || prev.creationDate,
-          }));
-          // update snapshot to fetched entity
-          setOriginalEntity(prev => ({
-            ...(prev || defaultClient),
-            userType: resData.user_type ?? (prev?.userType || defaultClient.userType),
-            name: resData.client_name ?? resData.name ?? (prev?.name || ''),
-            phone: resData.contact_number ?? (prev?.phone || ''),
-            street: resData.address_street ?? (prev?.street || ''),
-            city: resData.address_city ?? (prev?.city || ''),
-            province: resData.address_province ?? (prev?.province || ''),
-            zip: resData.address_postalcode ?? (prev?.zip || ''),
-            country: resData.address_country ?? (prev?.country || ''),
-            email: resData.email ?? (prev?.email || ''),
-            website: resData.website ?? (prev?.website || ''),
-            tags: resData.tags ?? (prev?.tags || []),
-            lastContactDate: resData.updated_at || prev?.lastContactDate,
-            creationDate: resData.created_at || prev?.creationDate,
-          } as ClientData));
-        })
-        .catch(err => {
-          console.error('Fetch error:', err);
-        });
-    }
-  }, [id, location.pathname]);
+  }, [currentClient]);
 
-  // 头像上传
+  // Avatar upload
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -209,22 +109,116 @@ export default function EditPageTemplate({
     }
   };
 
-  // 字段变更
-  const handleChange = (key: keyof ClientData, value: any) => {
+  // Field change
+  const handleChange = (key: keyof FrontendClientData, value: any) => {
     setData((c) => ({ ...c, [key]: value }));
   };
 
-  // 标签添加
-  const handleAddTag = () => {
-    if (newTag && !data.tags.includes(newTag)) {
-      setData((c) => ({ ...c, tags: [...c.tags, newTag] }));
-      setNewTag('');
+  // Validate and sync tag data
+  const validateAndSyncTags = (clientData: FrontendClientData) => {
+    const { tags, tagIds } = clientData;
+    console.log('Validating tag data:', { tags, tagIds });
+    
+    // Check if array lengths are consistent
+    if (tags.length !== tagIds.length) {
+      console.warn('Tag array length mismatch:', { tagsLength: tags.length, tagIdsLength: tagIds.length });
+    }
+    
+    // Check if each tag name corresponds to correct ID
+    for (let i = 0; i < tags.length; i++) {
+      const tagName = tags[i];
+      const expectedTag = availableTags.find(t => t.name === tagName);
+      if (expectedTag && expectedTag.id !== tagIds[i]) {
+        console.warn(`Tag "${tagName}" ID mismatch:`, { 
+          expectedId: expectedTag.id, 
+          actualId: tagIds[i], 
+          index: i 
+        });
+      }
+    }
+    
+    return clientData;
+  };
+
+  // Re-sync tag data to ensure tags and tagIds arrays are consistent
+  const syncTagArrays = (currentData: FrontendClientData): FrontendClientData => {
+    const { tags, tagIds } = currentData;
+    
+    // If array lengths don't match, rebuild tagIds array
+    if (tags.length !== tagIds.length) {
+      console.log('Re-syncing tag arrays...');
+      const newTagIds: number[] = [];
+      
+      for (const tagName of tags) {
+        const tag = availableTags.find(t => t.name === tagName);
+        if (tag) {
+          newTagIds.push(tag.id);
+        } else {
+          console.warn(`Cannot find ID for tag "${tagName}"`);
+        }
+      }
+      
+      const syncedData = { ...currentData, tagIds: newTagIds };
+      console.log('Synced data:', { tags: syncedData.tags, tagIds: syncedData.tagIds });
+      return syncedData;
+    }
+    
+    return currentData;
+  };
+
+  // Add tag - select from existing tags
+  const handleAddTag = (tagId: number) => {
+    const tag = availableTags.find(t => t.id === tagId);
+    console.log('Adding existing tag:', { tagId, tag, currentTags: data.tags, currentTagIds: data.tagIds });
+    if (tag && !data.tags.includes(tag.name)) {
+      setData((c) => {
+        const newData = { 
+          ...c, 
+          tags: [...c.tags, tag.name],
+          tagIds: [...c.tagIds, tag.id]
+        };
+        console.log('Data after adding:', { tags: newData.tags, tagIds: newData.tagIds });
+        return newData;
+      });
     }
   };
 
-  // 标签删除
-  const handleRemoveTag = (tag: string) => {
-    setData((c) => ({ ...c, tags: c.tags.filter((t) => t !== tag) }));
+  // Create new tag
+  const handleCreateTag = async () => {
+    if (newTagName && !data.tags.includes(newTagName)) {
+      console.log('Creating new tag:', { newTagName, currentTags: data.tags, currentTagIds: data.tagIds });
+      const newTag = await createTag(newTagName);
+      if (newTag) {
+        console.log('New tag created successfully:', newTag);
+        setData((c) => {
+          const newData = { 
+            ...c, 
+            tags: [...c.tags, newTag.name],
+            tagIds: [...c.tagIds, newTag.id]
+          };
+          console.log('Data after creating tag:', { tags: newData.tags, tagIds: newData.tagIds });
+          return newData;
+        });
+        setNewTagName('');
+      } else {
+        alert('Failed to create tag. Please try again.');
+      }
+    }
+  };
+
+  // Remove tag
+  const handleRemoveTag = (tagName: string) => {
+    const tag = availableTags.find(t => t.name === tagName);
+    console.log('Removing tag:', { tagName, tag, currentTags: data.tags, currentTagIds: data.tagIds });
+    setData((c) => {
+      const newData = { 
+        ...c, 
+        tags: c.tags.filter((t) => t !== tagName),
+        tagIds: c.tagIds.filter((id) => id !== tag?.id)
+      };
+      console.log('Data after removal:', { tags: newData.tags, tagIds: newData.tagIds });
+      return newData;
+    });
   };
 
   // Function to switch to next entity
@@ -271,125 +265,77 @@ export default function EditPageTemplate({
     }
   };
 
-  // 保存
+  // Save
   const handleSave = async () => {
-    // 验证电话是否为空
-    if (!data.phone || data.phone.trim() === '') {
-      alert('Phone cannot be empty!');
-      return;
-    }
-
-    // 验证必填字段
-    if (!data.userType || data.userType.trim() === '') {
-      alert('Supplier type cannot be empty!');
-      return;
-    }
-
-    if (!data.name || data.name.trim() === '') {
-      alert('Name cannot be empty!');
-      return;
-    }
-
-    // 根据当前路径判断是 client 还是 supplier
-    let apiUrl = '';
-    let payload = {};
-    
-    if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
-      // 检查电话是否已存在（新增时）
-      if (!id) {
-        try {
-          const existingClients = await fetcher('/api/clients');
-          const hasDuplicatePhone = existingClients.some((c: any) => 
-            c.contact_number === data.phone
-          );
-          if (hasDuplicatePhone) {
-            alert('The user accociated with this phone number already exists');
-            return;
-          }
-        } catch (err) {
-          console.error('check phone number duplicate failed:', err);
-        }
-      }
-      
-      apiUrl = 'http://localhost:8000/api/clients';
-      payload = {
-        user_type: data.userType,
-        client_name: data.name,
-        contact_number: data.phone,
-        email: data.email,
-        address_street: data.street,
-        address_city: data.city,
-        address_province: data.province,
-        address_postalcode: data.zip,
-        address_country: data.country,
-        website: data.website,
-        tags: data.tags,
-      };
-    } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
-      // 检查电话是否已存在（新增时）
-      if (!id) {
-        try {
-          const existingSuppliers = await fetcher('/api/supplier');
-          const hasDuplicatePhone = existingSuppliers.some((s: any) => 
-            s.contact_number === data.phone
-          );
-          if (hasDuplicatePhone) {
-            alert('The user accociated with this phone number already exists');
-            return;
-          }
-        } catch (err) {
-          console.error('check phone number duplicate failed:', err);
-        }
-      }
-      
-      apiUrl = 'http://localhost:8000/api/supplier';
-      payload = {
-        supplier_type: data.userType === 'company' ? 'Company' : 'Person',
-        name: data.name,
-        contact_number: data.phone,
-        email: data.email,
-        address_street: data.street,
-        address_city: data.city,
-        address_province: data.province,
-        address_postalcode: data.zip,
-        address_country: data.country,
-        website: data.website,
-        tags: data.tags,
-        payment_methods: [], // 添加后端期望的字段
-      };
-    }
-
-    // 调试日志
-    console.log('data.userType:', data.userType);
-    console.log('data.name:', data.name);
-    console.log('Final payload:', payload);
-
-    const jsonData = JSON.stringify(payload, null, 2);
-    console.log('save information:', jsonData);
-
-    // 发送到后端
     try {
-      const res = await fetch(`${apiUrl}${id ? `/${id}` : ''}`, {
-        method: id ? 'PUT' : 'POST', // 编辑用 PUT，新增用 POST
-        headers: { 'Content-Type': 'application/json' },
-        body: jsonData,
-      });
-      if (!res.ok) {
-        throw new Error('Failed to save');
+      // Validate required fields
+      if (!data.phone || data.phone.trim() === '') {
+        alert('Phone cannot be empty!');
+        return;
       }
-      console.log('send to backend successfully');
-      // update snapshot to current saved data
-      setOriginalEntity(JSON.parse(JSON.stringify(data)) as ClientData);
-      
-      // 保存成功后返回上一页
-      navigate(-1);
-    } catch (err) {
-      console.error('send to backend failed:', err);
-      alert('save failed, please try again');
+
+      if (!data.userType || data.userType.trim() === '') {
+        alert('User type cannot be empty!');
+        return;
+      }
+
+      if (!data.name || data.name.trim() === '') {
+        alert('Name cannot be empty!');
+        return;
+      }
+
+      if (location.pathname.startsWith('/edit-client') || location.pathname.startsWith('/add-client')) {
+        console.log('Data before saving:', { tags: data.tags, tagIds: data.tagIds });
+        
+        // Validate and sync tag data
+        validateAndSyncTags(data);
+        const syncedData = syncTagArrays(data);
+        
+        // If data has changed, update state
+        let finalData = data;
+        if (syncedData.tagIds !== data.tagIds) {
+          setData(syncedData);
+          finalData = syncedData;
+          console.log('Tag data synced, saving again...');
+        }
+        
+        let success = false;
+        
+        if (id) {
+          // Update existing client
+          success = await updateClient(parseInt(id), finalData);
+          if (success) {
+            console.log('Client updated successfully');
+          }
+        } else {
+          // Create new client
+          success = await createClient(finalData);
+          if (success) {
+            console.log('Client created successfully');
+          }
+        }
+        
+        if (success) {
+          // Update snapshot
+          setOriginalEntity(JSON.parse(JSON.stringify(data)));
+          
+          // Return to previous page after successful save
+          navigate(-1);
+        } else {
+          alert('Save failed, please try again');
+        }
+      } else if (location.pathname.startsWith('/edit-supplier') || location.pathname.startsWith('/add-supplier')) {
+        // Keep existing supplier logic for now
+        // TODO: Implement supplier service
+        alert('Supplier functionality not yet implemented with new service');
+      }
+    } catch (error) {
+      console.error('Save failed:', error);
+      alert('Save failed, please try again');
     }
   };
 
-  // 第一行：头像+右侧
+  // First row: avatar + right side
   const stats = [
     { label: 'Total Transaction Value', value: 0 },
     { label: 'Pending Payment', value: 0 },
@@ -399,9 +345,9 @@ export default function EditPageTemplate({
 
   return (
     <div className="w-full flex flex-col gap-6 bg-gray-50 rounded p-6 relative min-h-[700px]">
-      {/* 第一行 */}
+      {/* First row */}
       <div className="flex flex-row gap-8 items-start">
-        {/* 头像 */}
+        {/* Avatar */}
         <div className="flex flex-col items-center" style={{ width: 120 }}>
           <label
             className="w-[120px] h-[120px] rounded-lg border border-gray-300 bg-gray-100 flex items-center justify-center cursor-pointer hover:shadow-lg"
@@ -420,9 +366,9 @@ export default function EditPageTemplate({
             />
           </label>
         </div>
-        {/* 右侧上下结构 */}
+        {/* Right side upper and lower structure */}
         <div className="flex-1 flex flex-col gap-4">
-          {/* 上层：edit switch + 4个chip */}
+          {/* Upper: edit switch + 4 chips */}
           <div className="flex flex-row items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="font-semibold text-base">Edit</span>
@@ -431,7 +377,7 @@ export default function EditPageTemplate({
                 onValueChange={(val) => {
                   if (!val && id && originalEntity) {
                     // revert to original snapshot when turning off edit
-                    setData(JSON.parse(JSON.stringify(originalEntity)) as ClientData);
+                    setData(JSON.parse(JSON.stringify(originalEntity)) as FrontendClientData);
                   }
                   setIsEditable(val);
                 }} 
@@ -446,7 +392,7 @@ export default function EditPageTemplate({
               ))}
             </div>
           </div>
-          {/* 下层：radio group */}
+          {/* Lower: radio group */}
           <RadioGroup
             orientation="horizontal"
             value={data.userType}
@@ -460,7 +406,7 @@ export default function EditPageTemplate({
         </div>
       </div>
 
-      {/* 第二行：客户基本信息 6个横向排列 */}
+      {/* Second row: client basic info 6 items horizontally arranged */}
       <div className="flex flex-row gap-6">
         <Input
           label="Name"
@@ -506,9 +452,9 @@ export default function EditPageTemplate({
         />
       </div>
 
-      {/* 第三行：地址和tag */}
+      {/* Third row: address and tags */}
       <div className="flex flex-row gap-8">
-        {/* 地址信息 */}
+        {/* Address information */}
         <div className="flex flex-col gap-2 flex-1 max-w-md">
           <Input
             label="Street"
@@ -541,7 +487,7 @@ export default function EditPageTemplate({
             isReadOnly={!isEditable}
           />
         </div>
-        {/* tag 区域 */}
+        {/* Tag area */}
         <div className="flex flex-col gap-2 min-w-[200px]">
           <div className="flex flex-row gap-2 flex-wrap">
             {data.tags.map(tag => (
@@ -558,21 +504,56 @@ export default function EditPageTemplate({
             ))}
           </div>
           {isEditable && (
-            <div className="flex flex-row gap-2 mt-2">
-              <Input
-                placeholder="Add tag"
-                value={newTag}
-                onValueChange={setNewTag}
-                className="max-w-[120px]"
-                size="sm"
-              />
-              <Button size="sm" color="primary" onPress={handleAddTag}>Add</Button>
+            <div className="flex flex-col gap-2 mt-2">
+              {/* Select existing tags */}
+              <div className="flex flex-row gap-2">
+                <Select
+                  placeholder="Select existing tag"
+                  size="sm"
+                  className="max-w-[150px]"
+                  selectedKeys={[]}
+                  onSelectionChange={(keys) => {
+                    const selectedKeys = Array.from(keys);
+                    if (selectedKeys.length > 0) {
+                      const tagId = Number(selectedKeys[0]);
+                      handleAddTag(tagId);
+                    }
+                  }}
+                >
+                  {availableTags
+                    .filter(tag => !data.tags.includes(tag.name))
+                    .map(tag => (
+                      <SelectItem key={tag.id}>
+                        {tag.name}
+                      </SelectItem>
+                    ))}
+                </Select>
+              </div>
+              
+              {/* Create new tag */}
+              <div className="flex flex-row gap-2">
+                <Input
+                  placeholder="Create new tag"
+                  value={newTagName}
+                  onValueChange={setNewTagName}
+                  className="max-w-[120px]"
+                  size="sm"
+                />
+                <Button 
+                  size="sm" 
+                  color="secondary" 
+                  onPress={handleCreateTag}
+                  isDisabled={!newTagName.trim()}
+                >
+                  Create
+                </Button>
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* 第四行：Tabs */}
+      {/* Fourth row: Tabs */}
       <div className="w-full">
         <Tabs
           selectedKey={tabKey}
@@ -588,23 +569,34 @@ export default function EditPageTemplate({
         </Tabs>
       </div>
 
-      {/* 第五行：两个按钮 */}
+      {/* Fifth row: two buttons */}
       <div className="flex flex-row gap-4 justify-center mt-2">
-        <Button color="primary" onPress={handleSave}>Save</Button>
-        <Button color="default" onPress={() => {
-          if (location.pathname.startsWith('/edit-client')) {
-            navigate('/clients');
-          } else if (location.pathname.startsWith('/edit-supplier')) {
-            navigate('/suppliers');
-          } else {
-            navigate(-1);
-          }
-        }}>
+        <Button 
+          color="primary" 
+          onPress={handleSave}
+          isLoading={loading}
+          isDisabled={loading}
+        >
+          {loading ? 'Saving...' : 'Save'}
+        </Button>
+        <Button 
+          color="default" 
+          onPress={() => {
+            if (location.pathname.startsWith('/edit-client')) {
+              navigate('/clients');
+            } else if (location.pathname.startsWith('/edit-supplier')) {
+              navigate('/suppliers');
+            } else {
+              navigate(-1);
+            }
+          }}
+          isDisabled={loading}
+        >
           Cancel
         </Button>
       </div>
 
-      {/* footer 最底部 - Entity Navigation */}
+      {/* Footer at bottom - Entity Navigation */}
       {id && allEntities.length > 0 && (
         <div className="flex items-center justify-center space-x-4 px-8 pb-4 mt-4">
           <Button 

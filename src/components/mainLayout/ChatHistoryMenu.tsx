@@ -21,26 +21,26 @@ export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSessio
   const loadSessions = async () => {
     setLoading(true);
     try {
-      // 首先尝试从后端获取会话列表
+      // First try to get session list from backend
       const backendSessions = await chatHistoryService.getBackendSessions();
       console.log('Backend sessions:', backendSessions);
       
       if (backendSessions.length > 0) {
-        // 转换后端会话格式为前端格式
+        // Convert backend session format to frontend format
         const frontendSessions = backendSessions.map(session => 
           chatHistoryService.convertBackendSessionToFrontend(session)
         );
         console.log('Frontend sessions from backend:', frontendSessions);
         setSessions(frontendSessions);
       } else {
-        // 如果后端没有会话，从本地存储加载
+        // If backend has no sessions, load from local storage
         const localSessions = chatHistoryService.getAllSessions();
         console.log('Local sessions:', localSessions);
         setSessions(localSessions);
       }
     } catch (error) {
       console.error('Error loading sessions from backend:', error);
-      // 如果后端调用失败，从本地存储加载
+      // If backend call fails, load from local storage
       const localSessions = chatHistoryService.getAllSessions();
       console.log('Local sessions (fallback):', localSessions);
       setSessions(localSessions);
@@ -167,7 +167,7 @@ export default function ChatHistoryMenu({ isCollapsed, onNewChat, onSelectSessio
                       if (onDeleteSession) {
                         onDeleteSession(session.id);
                       } else {
-                        // 回退到本地删除
+                        // Fallback to local deletion
                         chatHistoryService.deleteSession(session.id);
                         setSessions(prev => prev.filter(s => s.id !== session.id));
                       }

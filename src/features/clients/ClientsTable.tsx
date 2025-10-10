@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableHeader,
@@ -16,9 +16,9 @@ import CalendarButton from '@/features/sharedComponents/CalendarButton';
 import FiltersButton from '../sharedComponents/FiltersButton';
 import AddEntityButton from '../sharedComponents/AddEntityButton';
 import ExportButton from '../sharedComponents/ExportButton';
-import { today, parseDate, isSameDay } from "@internationalized/date";
+import DeleteButton from '../sharedComponents/DeleteButton';
 import { getKeyValue, CircularProgress } from "@heroui/react";
-import fetcher from '@/lib/apiFetcher';
+import { useClientStore } from '@/store/useClientStore';
 import { useNavigate } from 'react-router-dom';
 
 const columns = [
@@ -33,39 +33,26 @@ const columns = [
 const PAGE_SIZE_OPTIONS = [10, 15, 20];
 
 export default function ClientsTable() {
-  const [clients, setClients] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [filterValue, setFilterValue] = useState('');
   const [tagFilter, setTagFilter] = useState('all');
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedKeys, setSelectedKeys] = useState<Set<string> | 'all'>(new Set());
-  const [selectedDate, setSelectedDate] = useState<any>(null);
   const [selectedRange, setSelectedRange] = useState<any>(null);
   const [sortDescriptor, setSortDescriptor] = useState<{ column: string; direction: 'ascending' | 'descending' } | null>(null);
   const navigate = useNavigate();
 
+  // Use Zustand store directly
+  const clients = useClientStore((state) => state.clients);
+  const loading = useClientStore((state) => state.loading);
+  const loadClients = useClientStore((state) => state.loadClients);
+  const deleteClients = useClientStore((state) => state.deleteClients);
+
+  // Initial data loading
   useEffect(() => {
-    setLoading(true);
-    fetcher('/api/clients')
-      .then((data) => {
-        // 兼容后端返回的数组结构
-        const rawClients = Array.isArray(data[0]) ? data[0] : data;
-        // 字段映射
-        const mappedClients = rawClients.map((c: any) => ({
-          id: c.id,
-          name: c.client_name,
-          email: c.email,
-          phone: c.contact_number,
-          tags: c.tags, // 改为 tags，不要覆盖
-          lastTransaction: c.updated_at || '',
-          transactionCount: c.transactionCount || '',
-        }));
-        setClients(mappedClients);
-        setLoading(false);
-      })
-    .catch(() => setLoading(false));
-  }, []);
+    loadClients();
+  }, [loadClients]);
 
   const availableTags = useMemo(() => {
     const tags = clients
@@ -76,66 +63,72 @@ export default function ClientsTable() {
   }, [clients]);
 
   const filteredClients = useMemo(() => {
-    return clients.filter((c) => {
-      const matchesSearch =
-        !filterValue ||
-        c.name.toLowerCase().includes(filterValue.toLowerCase()) ||
-        c.email.toLowerCase().includes(filterValue.toLowerCase());
-      
-      const matchesTag = tagFilter === 'all' || 
-        (Array.isArray(c.tags) && c.tags.some((tag: any) => 
-          typeof tag === 'string' && tag === tagFilter
-        ));
-      
-      let matchesDate = true;
-      if (selectedRange && selectedRange.start && selectedRange.end) {
-        try {
-          const clientDate = parseDate(c.lastTransaction.slice(0, 10));
-          const start = selectedRange.start;
-          const end = selectedRange.end;
-          // 判断clientDate是否在区间内（含端点）
-          matchesDate = (start.compare(clientDate) <= 0) && (end.compare(clientDate) >= 0);
-        } catch {
-          matchesDate = true;
-        }
+    let result = clients;
+    
+    // Apply search filter
+    if (filterValue) {
+      const lowercaseQuery = filterValue.toLowerCase();
+      result = result.filter(client => 
+        client.name.toLowerCase().includes(lowercaseQuery) ||
+        client.email.toLowerCase().includes(lowercaseQuery) ||
+        client.phone.includes(filterValue)
+      );
+    }
+    
+    // Apply tag filter
+    if (tagFilter !== 'all') {
+      result = result.filter(client => 
+        client.tags.includes(tagFilter)
+      );
+    }
+    
+    // Apply date range filter
+    if (selectedRange && selectedRange.start && selectedRange.end) {
+      try {
+        const start = new Date(selectedRange.start.toString());
+        const end = new Date(selectedRange.end.toString());
+        result = result.filter(client => {
+          if (!client.lastContactDate) return false;
+          const clientDate = new Date(client.lastContactDate);
+          return clientDate >= start && clientDate <= end;
+        });
+      } catch {
+        // Keep current result if date parsing fails
       }
-      return matchesSearch && matchesTag && matchesDate;
-    });
+    }
+    
+    return result;
   }, [clients, filterValue, tagFilter, selectedRange]);
 
   const sortedClients = useMemo(() => {
     if (!sortDescriptor) return filteredClients;
     const { column, direction } = sortDescriptor;
+    
     return [...filteredClients].sort((a, b) => {
       const col = column as keyof typeof a;
       let first = a[col];
       let second = b[col];
-      // 日期字段
-      if (col === 'lastTransaction') {
-        const aDate = new Date(first as string);
-        const bDate = new Date(second as string);
+      
+      // Handle different data types
+      if (col === 'lastContactDate' || col === 'creationDate') {
+        const aDate = new Date(first as string).getTime();
+        const bDate = new Date(second as string).getTime();
         if (aDate < bDate) return direction === 'descending' ? 1 : -1;
         if (aDate > bDate) return direction === 'descending' ? -1 : 1;
         return 0;
-      }
-      // 电话字段
-      if (col === 'phone') {
+      } else if (col === 'phone') {
         const aNum = String(first).replace(/\D/g, '').slice(0, 6);
         const bNum = String(second).replace(/\D/g, '').slice(0, 6);
         if (aNum < bNum) return direction === 'descending' ? 1 : -1;
         if (aNum > bNum) return direction === 'descending' ? -1 : 1;
         return 0;
-      }
-      // 其他字符串
-      if (typeof first === 'string' && typeof second === 'string') {
+      } else if (typeof first === 'string' && typeof second === 'string') {
         const aStr = first.toLowerCase();
         const bStr = second.toLowerCase();
         if (aStr < bStr) return direction === 'descending' ? 1 : -1;
         if (aStr > bStr) return direction === 'descending' ? -1 : 1;
         return 0;
-      }
-      // 数字
-      if (typeof first === 'number' && typeof second === 'number') {
+      } else if (typeof first === 'number' && typeof second === 'number') {
         if (first < second) return direction === 'descending' ? 1 : -1;
         if (first > second) return direction === 'descending' ? -1 : 1;
         return 0;
@@ -151,9 +144,61 @@ export default function ClientsTable() {
 
   const pages = Math.ceil(filteredClients.length / rowsPerPage) || 1;
 
+  // Handle delete selected clients
+  const handleDeleteSelected = async () => {
+    const selectedCount = selectedKeys === 'all' ? filteredClients.length : selectedKeys.size;
+    
+    if (selectedCount === 0) {
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      selectedKeys === 'all' 
+        ? 'Are you sure you want to delete all clients?' 
+        : `Are you sure you want to delete ${selectedCount} selected client(s)?`
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      let clientIds: number[];
+      
+      if (selectedKeys === 'all') {
+        // Delete all filtered clients
+        clientIds = filteredClients.map(client => client.id).filter((id): id is number => id !== undefined);
+      } else {
+        // Delete selected clients
+        clientIds = Array.from(selectedKeys).map(id => parseInt(id));
+      }
+
+      const success = await deleteClients(clientIds);
+      
+      if (success) {
+        // Clear selection
+        setSelectedKeys(new Set());
+        
+        // Reset to first page if current page is empty
+        const remainingClients = filteredClients.length - selectedCount;
+        if (page > 1 && Math.ceil(remainingClients / rowsPerPage) < page) {
+          setPage(1);
+        }
+      } else {
+        alert('Failed to delete clients. Please try again.');
+      }
+    } catch (error) {
+      console.error('Failed to delete clients:', error);
+      alert('Failed to delete clients. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const topContent = (
     <div className="flex flex-col gap-3">
-      {/* 搜索框和右侧按钮组同一行 */}
+      {/* Search box and right side button group in same row */}
       <div className="flex justify-between gap-3 items-end">
         <Input
           variant="bordered"
@@ -167,6 +212,11 @@ export default function ClientsTable() {
         <div className="flex gap-3">
           <CalendarButton value={selectedRange} onChange={setSelectedRange} onClear={() => setSelectedRange(null)} />
           <AddEntityButton entityType="client" pageUrl="/add-client" />
+          <DeleteButton 
+            selectedKeys={selectedKeys}
+            onDelete={handleDeleteSelected}
+            loading={deleting}
+          />
           <FiltersButton
             tagFilter={tagFilter}
             setTagFilter={setTagFilter}
@@ -216,7 +266,6 @@ export default function ClientsTable() {
     </div>
   );
 
-  type Client = typeof clients[0];
   return (
     <div className="w-full h-full">
       <Table
@@ -238,7 +287,7 @@ export default function ClientsTable() {
         }}
         sortDescriptor={sortDescriptor || undefined}
         onSortChange={desc => {
-          // 三态排序：降序->升序->无排序
+          // Three-state sorting: descending -> ascending -> no sorting
           if (!desc || !desc.column) {
             setSortDescriptor(null);
           } else if (

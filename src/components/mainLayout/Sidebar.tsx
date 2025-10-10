@@ -58,26 +58,26 @@ export default function Sidebar() {
     const loadSessions = async () => {
         setLoading(true);
         try {
-            // 首先尝试从后端获取会话列表
+            // First try to get session list from backend
             const backendSessions = await chatHistoryService.getBackendSessions();
             console.log('Backend sessions loaded:', backendSessions);
             
             if (backendSessions.length > 0) {
-                // 转换后端会话格式为前端格式
+                // Convert backend session format to frontend format
                 const frontendSessions = backendSessions.map(session => 
                     chatHistoryService.convertBackendSessionToFrontend(session)
                 );
                 setSessions(frontendSessions);
                 console.log('Using backend sessions:', frontendSessions);
             } else {
-                // 如果后端没有会话，清空本地存储并设置空列表
+                // If backend has no sessions, clear local storage and set empty list
                 console.log('No backend sessions found, clearing local storage');
                 chatHistoryService.deleteAllLocalSessions();
                 setSessions([]);
             }
         } catch (error) {
             console.error('Error loading sessions from backend:', error);
-            // 如果后端调用失败，从本地存储加载
+            // If backend call fails, load from local storage
             const localSessions = chatHistoryService.getAllSessions();
             setSessions(localSessions);
             console.log('Using local sessions as fallback:', localSessions);
@@ -98,7 +98,7 @@ export default function Sidebar() {
             setOpenSubmenus(newOpenSubmenus);
         } else if (item.id === 'dialogs') {
             // for Dialogs menu, clear session, navigate to Chat page and expand submenu
-            clearSession(); // 清空会话状态，显示 CardGrid
+            clearSession(); // Clear session state, show CardGrid
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
@@ -299,12 +299,12 @@ export default function Sidebar() {
     };
 
     const handleSubItemClick = async (subItem: SubMenuItem) => {
-        // 如果是空状态或加载状态，不进行导航
+        // If empty state or loading state, do not navigate
         if (subItem.id === 'empty' || subItem.id === 'loading' || subItem.href === '#') {
             return;
         }
         
-        // 如果是聊天历史项，加载会话
+        // If it's a chat history item, load session
         if (subItem.id.startsWith('history-')) {
             const sessionId = subItem.id.replace('history-', '');
             try {
@@ -441,7 +441,7 @@ export default function Sidebar() {
                                                             if (window.confirm(`Are you sure you want to delete "${subItem.label}"?`)) {
                                                                 try {
                                                                     await deleteSession(sessionId);
-                                                                    // 删除成功后立即刷新会话列表
+                                                                    // Refresh session list immediately after successful deletion
                                                                     await loadSessions();
                                                                 } catch (error) {
                                                                     console.error('Error deleting session:', error);

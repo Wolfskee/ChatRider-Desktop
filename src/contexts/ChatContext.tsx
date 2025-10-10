@@ -33,7 +33,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
 
   // Load the most recent session on mount
   useEffect(() => {
-    // 注释掉自动加载，每次打开都是空白状态
+    // Comment out auto-loading, start with blank state each time
     // try {
     //   const recentSession = chatHistoryService.getMostRecentSession();
     //   if (recentSession && Array.isArray(recentSession.messages)) {
@@ -47,7 +47,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
     //   setMessages([]);
     // }
     
-    // 始终以空白状态开始
+    // Always start with blank state
     setCurrentSession(null);
     setMessages([]);
   }, []);
@@ -72,7 +72,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
 
   const loadSession = async (sessionId: string) => {
     try {
-      // 首先尝试从本地存储获取会话信息
+      // First try to get session info from local storage
       const session = chatHistoryService.getSessionById(sessionId);
       if (session) {
         setCurrentSession(session);

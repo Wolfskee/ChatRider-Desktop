@@ -46,11 +46,11 @@ export default class ChatErrorBoundary extends Component<Props, State> {
               </div>
               
               <h3 className="text-lg font-semibold text-danger-600 mb-2">
-                聊天功能暂时不可用
+                Chat feature temporarily unavailable
               </h3>
               
               <p className="text-sm text-default-600 mb-4">
-                聊天界面遇到了问题，请尝试重新加载或稍后再试。
+                The chat interface encountered a problem. Please try reloading or try again later.
               </p>
 
               <div className="flex gap-2 justify-center">
@@ -59,14 +59,14 @@ export default class ChatErrorBoundary extends Component<Props, State> {
                   className="inline-flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm"
                 >
                   <RefreshCw size={16} />
-                  重试
+                  Retry
                 </button>
               </div>
 
               {process.env.NODE_ENV === 'development' && this.state.error && (
                 <details className="mt-4 text-left">
                   <summary className="text-xs text-default-500 cursor-pointer mb-2">
-                    错误详情（开发模式）
+                    Error Details (Development Mode)
                   </summary>
                   <div className="bg-danger-50 border border-danger-200 rounded p-3">
                     <pre className="text-xs text-danger-700 whitespace-pre-wrap overflow-auto max-h-32">
