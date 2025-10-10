@@ -38,6 +38,8 @@ export default function DocumentationTableTopControls({
     onRowsPerPageChange,
     docsLength,
 }: Props) {
+    const rowsPerPageOptions = [10, 15, 20];
+    
     return (
         <div className="flex flex-col gap-4">
             <div className="flex justify-between gap-3 items-end">
@@ -115,9 +117,9 @@ export default function DocumentationTableTopControls({
                     onChange={(e) => onRowsPerPageChange(e as any)}
                     className="max-w-[220px]"
                 >
-                    <SelectItem key="10">10</SelectItem>
-                    <SelectItem key="15">15</SelectItem>
-                    <SelectItem key="20">20</SelectItem>
+                    {rowsPerPageOptions.map((option) => (
+                        <SelectItem key={option} textValue={String(option)}>{option}</SelectItem>
+                    ))}
                 </Select>
             </div>
         </div>

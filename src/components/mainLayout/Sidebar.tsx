@@ -3,7 +3,6 @@ import {
     Menu,
     Home,
     Settings,
-    BarChart3,
     ChevronRight,
     Warehouse,
     Clock,
@@ -11,10 +10,12 @@ import {
     Cable,
     FileBox,
     MessageCircleMore,
-    Notebook
+    Notebook, Database, LayoutList, Folder, Trash2
 } from 'lucide-react';
 import { Button, Card, CardFooter, CardHeader, Divider, Image, Tooltip } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
+import { chatHistoryService } from '@/services/chatHistoryService';
+import { useChatStore } from '@/store/useChatStore';
 
 // Type definitions
 type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
@@ -49,9 +50,45 @@ export default function Sidebar() {
     const [openSubmenus, setOpenSubmenus] = useState(new Set());
     const [activeItem, setActiveItem] = useState<string>('home');
     const navigate = useNavigate();
+    const { deleteSession, loadSession, clearSession } = useChatStore();
+    const [sessions, setSessions] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    // Load sessions function
+    const loadSessions = async () => {
+        setLoading(true);
+        try {
+            // First try to get session list from backend
+            const backendSessions = await chatHistoryService.getBackendSessions();
+            console.log('Backend sessions loaded:', backendSessions);
+            
+            if (backendSessions.length > 0) {
+                // Convert backend session format to frontend format
+                const frontendSessions = backendSessions.map(session => 
+                    chatHistoryService.convertBackendSessionToFrontend(session)
+                );
+                setSessions(frontendSessions);
+                console.log('Using backend sessions:', frontendSessions);
+            } else {
+                // If backend has no sessions, clear local storage and set empty list
+                console.log('No backend sessions found, clearing local storage');
+                chatHistoryService.deleteAllLocalSessions();
+                setSessions([]);
+            }
+        } catch (error) {
+            console.error('Error loading sessions from backend:', error);
+            // If backend call fails, load from local storage
+            const localSessions = chatHistoryService.getAllSessions();
+            setSessions(localSessions);
+            console.log('Using local sessions as fallback:', localSessions);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleItemClick = (item: MenuItem) => {
-        if (item.submenu) {
+        if (item.submenu && item.id !== 'dialogs') {
+            // for non-Dialogs menu, expand/collapse submenu
             const newOpenSubmenus = new Set(openSubmenus);
             if (newOpenSubmenus.has(item.id)) {
                 newOpenSubmenus.delete(item.id);
@@ -59,14 +96,52 @@ export default function Sidebar() {
                 newOpenSubmenus.add(item.id);
             }
             setOpenSubmenus(newOpenSubmenus);
-        } else {
+        } else if (item.id === 'dialogs') {
+            // for Dialogs menu, clear session, navigate to Chat page and expand submenu
+            clearSession(); // Clear session state, show CardGrid
             setActiveItem(item.id);
             if (item.href) {
                 handleNavigation(item.href);
             }
+            // expand submenu
+            const newOpenSubmenus = new Set(openSubmenus);
+            if (!newOpenSubmenus.has(item.id)) {
+                newOpenSubmenus.add(item.id);
+            }
+            setOpenSubmenus(newOpenSubmenus);
+        } else {
+            // for other menu, navigate and close all submenus
+            setActiveItem(item.id);
+            if (item.href) {
+                handleNavigation(item.href);
+            }
+            // close all submenus
+            setOpenSubmenus(new Set());
         }
     };
 
+
+    // generate chat history submenu
+    const generateChatHistorySubmenu = (): SubMenuItem[] => {
+        if (loading) {
+            return [
+                { id: 'loading', label: 'Loading...', icon: Clock, href: '#' }
+            ];
+        }
+        
+        if (sessions.length === 0) {
+            return [
+                { id: 'empty', label: 'No chat history', icon: Clock, href: '#' }
+            ];
+        }
+        
+        return sessions.map((session) => ({
+            id: `history-${session.id}`,
+            label: session.title,
+            icon: Clock,
+            href: `/dialogs?history=${session.id}`
+        }));
+    };
 
     // Menu items with nested structure
     const menuItems: MenuItem[] = [
@@ -80,15 +155,36 @@ export default function Sidebar() {
         {
             id: 'inventory',
             label: 'Inventory',
-            icon: Warehouse,
+            icon: Database,
             href: '/inventory',
-            isPopover: false,
+            isPopover: true,
+            submenu: [
+                {
+                    id: 'inventory-data',
+                    label: 'Inventories Details',
+                    icon: LayoutList,
+                    href: '/inventory',
+                },
+                {
+                    id: 'warehouse',
+                    label: 'Warehouse',
+                    icon: Warehouse,
+                    href: '/warehouse',
+                },
+            ]
         },
         {
             id: 'appointments',
             label: 'Appointments',
             icon: Clock,
             href: '/appointments',
+            isPopover: false,
+        },
+        {
+            id: 'project',
+            label: 'Project',
+            icon: Folder,
+            href: '/project',
             isPopover: false,
         },
         {
@@ -117,7 +213,8 @@ export default function Sidebar() {
             label: 'Dialogs',
             icon: MessageCircleMore,
             href: '/dialogs',
-            isPopover: false,
+            isPopover: true,
+            submenu: generateChatHistorySubmenu()
         },
         {
             id: 'settings',
@@ -160,10 +257,36 @@ export default function Sidebar() {
         };
 
         window.addEventListener('resize', handleResize);
-        handleResize(); 
+        handleResize();
 
         return () => window.removeEventListener('resize', handleResize);
     }, [windowWidth]);
+
+    // Load sessions on mount and listen for refresh events
+    useEffect(() => {
+        loadSessions();
+        
+        // Listen for storage changes (when sessions are updated in other tabs)
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'chatSessions') {
+                loadSessions();
+            }
+        };
+        
+        // Listen for custom refresh event
+        const handleRefreshSessions = () => {
+            console.log('Sidebar: Received refreshSessions event');
+            loadSessions();
+        };
+        
+        window.addEventListener('storage', handleStorageChange);
+        window.addEventListener('refreshSessions', handleRefreshSessions);
+        
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            window.removeEventListener('refreshSessions', handleRefreshSessions);
+        };
+    }, []);
 
     const toggleSidebar = (): void => {
         setIsCollapsed(!isCollapsed);
@@ -175,9 +298,26 @@ export default function Sidebar() {
         navigate(href);
     };
 
-    const handleSubItemClick = (subItem: SubMenuItem) => {
-        handleNavigation(subItem.href);
-        setActiveItem(subItem.id);
+    const handleSubItemClick = async (subItem: SubMenuItem) => {
+        // If empty state or loading state, do not navigate
+        if (subItem.id === 'empty' || subItem.id === 'loading' || subItem.href === '#') {
+            return;
+        }
+        
+        // If it's a chat history item, load session
+        if (subItem.id.startsWith('history-')) {
+            const sessionId = subItem.id.replace('history-', '');
+            try {
+                await loadSession(sessionId);
+                handleNavigation('/dialogs');
+                setActiveItem(subItem.id);
+            } catch (error) {
+                console.error('Error loading session:', error);
+            }
+        } else {
+            handleNavigation(subItem.href);
+            setActiveItem(subItem.id);
+        }
     };
 
     return (
@@ -256,7 +396,7 @@ export default function Sidebar() {
                                     {!isCollapsed && (
                                         <>
                                             <span className="text-default-700 flex-1 text-left">{item.label}</span>
-                                            {hasSubmenu && (
+                                            {hasSubmenu && item.id === 'dialogs' && (
                                                 <ChevronRight
                                                     size={16}
                                                     className={`text-default-400 transition-transform duration-200 ${isSubmenuOpen ? 'rotate-90' : ''
@@ -275,19 +415,46 @@ export default function Sidebar() {
                                 >
                                     {item.submenu.map((subItem: SubMenuItem) => {
                                         const SubIcon = subItem.icon;
+                                        const isChatHistoryItem = item.id === 'dialogs' && !subItem.id.includes('loading') && !subItem.id.includes('empty');
+                                        
                                         return (
-                                            <Button
-                                                color='primary'
-                                                variant='light'
-                                                key={subItem.id}
-                                                onPress={() => handleSubItemClick(subItem)}
-                                                aria-label={subItem.label}
-                                                className={`w-full justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-primary-100 text-default-600 font-semibold' : 'text-default-600'
-                                                    }`}
-                                            >
-                                                <SubIcon size={16} />
-                                                <span>{subItem.label}</span>
-                                            </Button>
+                                            <div key={subItem.id} className="flex items-center group">
+                                                <Button
+                                                    color='primary'
+                                                    variant='light'
+                                                    onPress={() => handleSubItemClick(subItem)}
+                                                    aria-label={subItem.label}
+                                                    className={`flex-1 justify-start transition-colors duration-150  ${activeItem === subItem.id ? 'bg-primary-100 text-default-600 font-semibold' : 'text-default-600'
+                                                        }`}
+                                                >
+                                                    <SubIcon size={16} />
+                                                    <span className="truncate">{subItem.label}</span>
+                                                </Button>
+                                                {isChatHistoryItem && (
+                                                    <Button
+                                                        isIconOnly
+                                                        size="sm"
+                                                        variant="light"
+                                                        color="danger"
+                                                        onPress={async () => {
+                                                            const sessionId = subItem.id.replace('history-', '');
+                                                            if (window.confirm(`Are you sure you want to delete "${subItem.label}"?`)) {
+                                                                try {
+                                                                    await deleteSession(sessionId);
+                                                                    // Refresh session list immediately after successful deletion
+                                                                    await loadSessions();
+                                                                } catch (error) {
+                                                                    console.error('Error deleting session:', error);
+                                                                }
+                                                            }
+                                                        }}
+                                                        className="opacity-0 group-hover:opacity-100 transition-opacity ml-1"
+                                                        aria-label={`Delete ${subItem.label}`}
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                )}
+                                            </div>
                                         );
                                     })}
                                 </div>

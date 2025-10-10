@@ -11,6 +11,9 @@ const __dirname = path.dirname(__filename);
 let pythonProcess: any = null;
 const isDev = !app.isPackaged;
 
+// 设置是否启动launcher，可以通过环境变量控制
+const ENABLE_LAUNCHER = process.env.ENABLE_LAUNCHER !== 'false';
+
 const backendPath = isDev
   ? path.join(__dirname, '../server/launcher.exe')
   : path.join(process.resourcesPath, 'server', 'launcher.exe');
@@ -31,7 +34,41 @@ function createWindow() {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false, // 需要为preload脚本禁用sandbox
+      webSecurity: true, // 启用web安全
     },
+  });
+
+  // 设置内容安全策略
+  win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    const csp = isDev 
+      ? // 开发环境：允许更多资源用于热重载和调试
+        "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:* https:; " +
+        "style-src 'self' 'unsafe-inline' https:; " +
+        "img-src 'self' data: blob: https:; " +
+        "font-src 'self' data: https:; " +
+        "connect-src 'self' http://localhost:* http://127.0.0.1:* https: ws: wss:; " +
+        "frame-src 'none'; " +
+        "object-src 'none'; " +
+        "base-uri 'self';"
+      : // 生产环境：更严格的安全策略
+        "default-src 'self'; " +
+        "script-src 'self'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob:; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self' http://localhost:* http://127.0.0.1:*; " +
+        "frame-src 'none'; " +
+        "object-src 'none'; " +
+        "base-uri 'self';";
+
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [csp]
+      }
+    });
   });
 
   if (isDev) {
@@ -49,24 +86,29 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  freePortSync(8000);
-  pythonProcess = spawn(backendPath, [], { stdio: 'pipe' });
+  // 只有在启用launcher时才启动Python后端
+  if (ENABLE_LAUNCHER) {
+    freePortSync(8000);
+    pythonProcess = spawn(backendPath, [], { stdio: 'pipe' });
 
-  pythonProcess.on('error', (err: Error) => {
-    console.error('Failed to start Python process:', err);
-  });
+    pythonProcess.on('error', (err: Error) => {
+      console.error('Failed to start Python process:', err);
+    });
 
-  pythonProcess.stdout.on('data', (data: Buffer) => {
-    console.log(`[Python stdout]: ${data.toString()}`);
-  });
+    pythonProcess.stdout.on('data', (data: Buffer) => {
+      console.log(`[Python stdout]: ${data.toString()}`);
+    });
 
-  pythonProcess.stderr.on('data', (data: Buffer) => {
-    console.error(`[Python stderr]: ${data.toString()}`);
-  });
+    pythonProcess.stderr.on('data', (data: Buffer) => {
+      console.error(`[Python stderr]: ${data.toString()}`);
+    });
 
-  pythonProcess.on('close', (code: number | null) => {
-    console.log(`Python process exited with code ${code}`);
-  });
+    pythonProcess.on('close', (code: number | null) => {
+      console.log(`Python process exited with code ${code}`);
+    });
+  } else {
+    console.log('Launcher is disabled. Python backend will not be started.');
+  }
 
   const mainWindow = createWindow();
   let currentWindow = mainWindow;

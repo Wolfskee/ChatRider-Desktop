@@ -1,8 +1,10 @@
-export default function SuppliersPage() {
+import ShowUp from '@/components/animation/ShowUp';
+import SuppliersTable from '@/features/suppliers/SuppliersTable';
 
-    return (
-        <div className="w-full h-full justify-center items-center flex">
-            Suppliers page
-        </div>
-    )
+export default function SuppliersPage() {
+  return (
+    <ShowUp>
+      <SuppliersTable />
+    </ShowUp>
+  );
 }

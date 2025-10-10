@@ -5,5 +5,13 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tsconfigPaths(), tailwindcss()],
-  base: './' 
+  base: './',
+  optimizeDeps: {
+    include: ['html2canvas', 'jspdf']
+  },
+  build: {
+    commonjsOptions: {
+      include: [/html2canvas/, /jspdf/, /node_modules/]
+    }
+  }
 });
