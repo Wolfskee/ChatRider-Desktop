@@ -32,7 +32,7 @@ ChatRider-Desktop/
 
 ```bash
 # Clone the repository
-git clone https://github.com/AlphaCodeAnchor/ChatRider-Desktop.git
+git clone [https://github.com/AlphaCodeAnchor/ChatRider-Desktop.git](https://github.com/Wolfskee/ChatRider-Desktop.git)
 cd ChatRider-Desktop
 
 # Install dependencies
